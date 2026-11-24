@@ -82,3 +82,14 @@
 .input-checkbox-field input{
     vertical-align: middle;
 }
+
+#save-password:hover {
+    cursor: pointer;
+}
+
+input[type="checkbox" i] {
+    cursor: pointer;
+}
+.container {
+    user-select: none;
+}

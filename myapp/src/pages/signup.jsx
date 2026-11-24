@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import './signin&signup.css';
+import { useState } from 'react';
 
 export default function Signup() {
+    const [savePassword, setSavePassword] = useState(false);
     return (
         <div>
             <div className='to-home'>
@@ -24,8 +26,8 @@ export default function Signup() {
                     </div>
                     
                     <div className='input-checkbox-field'>
-                        <input type="checkbox" name="" id="" />
-                        <label htmlFor="">Lưu mật khẩu</label>
+                        <input type="checkbox" checked={savePassword} onChange={(e) => setSavePassword(e.target.checked)} name="" id="" />
+                        <label htmlFor="" id='save-password'  onClick={(e) => setSavePassword(!savePassword)}>Lưu mật khẩu</label>
                     </div>
                     <button>Đăng nhập</button>
                 </div>
