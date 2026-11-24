@@ -1,0 +1,84 @@
+.to-home {
+    position: fixed;
+
+}
+
+.to-home button {
+    width: 50px;
+    height: 50px;
+    background-color: rgb(234, 234, 234);
+}
+
+.container {
+    margin: 10%;
+    background-color: rgb(48, 48, 48);
+    border-radius: 5px;
+    padding: 20px;
+}
+
+.forgot-password{
+    display: flex;
+    justify-self: center;
+}
+
+.container a {
+    color: rgb(255, 255, 255);
+    text-decoration: none;
+}
+
+.change-type {
+    margin-bottom: 30px;
+}
+
+.container a:hover {
+    text-decoration: underline;
+}
+
+.change-type {
+    display: flex;
+    justify-self: right;
+}
+
+.sign-frame {
+    padding: 0px 30px 0px;
+}
+
+.sign-frame label {
+    color: rgb(255, 255, 255);
+    justify-self: left;
+}
+
+.sign-frame button {
+    color: rgb(255, 255, 255);
+    background-color: rgb(106, 106, 106);
+    width: 30%;
+    height: 20%;
+    margin-bottom: 10px;
+    display: flex;
+    justify-self: center;
+    justify-content: center;
+}
+
+.input-field {
+    margin-bottom: 20px;
+}
+
+.input-field input {
+    height: 25px;
+    background-color: rgb(220, 220, 220);
+    transition: 0.5s ease;
+    color: black;
+    width: 100%;
+}
+
+.input-field input:focus {
+    background-color: rgb(237, 237, 237);
+}
+
+.title {
+    text-align: center;
+}
+
+.input-checkbox-field input{
+    vertical-align: middle;
+}
