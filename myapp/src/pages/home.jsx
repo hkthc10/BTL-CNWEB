@@ -71,11 +71,6 @@ export default function Home() {
         <h1>Chào mừng đến với Cửa hàng</h1>
         <p>Khám phá các thiết bị công nghệ mới nhất.</p>
       </div>
-      <div className='quick-access'>
-        {items.map((product) => (
-          <Item src={product.image} name={product.name} description={product.description} />
-        ))}
-      </div>
       <Link to="/products">
         <button>Xem danh sách sản phẩm →</button>
       </Link>

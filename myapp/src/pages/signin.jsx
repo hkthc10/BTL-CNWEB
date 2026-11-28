@@ -1,20 +1,40 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { callGraphQL } from '../api';
+import { AppContext } from '../context/AppContext';
 
 export default function Signin() {
-    const [username, setUsername] = useState('');
+    const [tt, setTT] = useState('');
     const [password, setPassword] = useState('');
-
-    function handelSignin() {
-        alert(`${username}, ${password}`);
-    }
+    const { setUser } = useContext(AppContext)
+    const navigate = useNavigate();
+    const handleSignin = async () => {
+        try {
+            const data = await callGraphQL(
+                `
+                    mutation($tt: String!, $password: String!) {
+                    signin(tt: $tt, password: $password)
+                }`,
+                { tt, password }
+            );
+            setUser({
+                name: tt,
+                email: tt,
+            });
+            localStorage.setItem('token', data.signin); // Lưu token vào trình duyệt
+            alert("Đăng nhập thành công");
+            navigate('/');
+        } catch (error) {
+            alert(error.message);
+        }
+    };
 
     return (
         <div>
             <div className='to-home'>
-                <button>
-                    <Link to={'/'}>{"<"}</Link>
+                <button onClick={() => navigate('/')}>
+                    {"<"}
                 </button>
             </div>
             <div className='container'>
@@ -22,15 +42,15 @@ export default function Signin() {
                 <div className='sign-frame'>
                     <h2 className='title'>Đăng nhập</h2>
                     <div className='input-field'>
-                        <label htmlFor="">Tên</label>
-                        <input type="text" name="" id="" onChange={(e) => setUsername(e.target.value)} />
+                        <label htmlFor="">Tên hoặc Email</label>
+                        <input type="text" name="" id="" onChange={(e) => setTT(e.target.value)} />
                     </div>
 
                     <div className='input-field'>
                         <label htmlFor="">Mật khẩu</label>
                         <input type="text" name="" id="" onChange={(e) => setPassword(e.target.value)} />
                     </div>
-                    <button onClick={handelSignin}>Đăng nhập</button>
+                    <button onClick={handleSignin}>Đăng nhập</button>
                 </div>
                 <Link to={'/signup'} className='forgot-password'>Quên mật khẩu?</Link>
             </div>

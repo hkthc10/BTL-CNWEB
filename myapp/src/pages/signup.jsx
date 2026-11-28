@@ -1,35 +1,68 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { callGraphQL } from '../api';
+import { AppContext } from '../context/AppContext';
 
 export default function Signup() {
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [savePassword, setSavePassword] = useState(false);
+    const {setUser} = useContext(AppContext)
+    const navigate = useNavigate();
+
+    const handleSignup = async () => {
+        try {
+            const data = await callGraphQL(
+              `mutation($name: String!, $email: String!, $password: String!) {
+                signup(name: $name, email: $email, password: $password)
+              }`,
+              { name, email, password }
+            );
+            setUser({
+                name: name,
+                email: email,
+            });
+            localStorage.setItem('token', data.signup);
+            alert("Đăng ký thành công");
+            navigate('/');
+        } catch (error) {
+            alert(error.message)
+        }
+      };
+
     return (
         <div>
             <div className='to-home'>
-                <button>
-                    <Link to={'/'}>{"<"}</Link>
+                <button onClick={() => navigate('/')}>
+                    {"<"}
                 </button>
             </div>
             <div className='container'>
                 <Link to={'/signin'} className='change-type'>Đã có tài khoản? Đăng nhập -{">"}</Link>
                 <div className='sign-frame'>
-                    <h2 className='title'>Đăng nhập</h2>
+                    <h2 className='title'>Đăng ký</h2>
                     <div className='input-field'>
                         <label htmlFor="">Tên</label>
-                        <input type="text" name="" id="" />
+                        <input type="text" onChange={(e) => setName(e.target.value)}/>
+                    </div>
+
+                    <div className='input-field'>
+                        <label htmlFor="">Email</label>
+                        <input type="text" onChange={(e) => setEmail(e.target.value)}/>
                     </div>
 
                     <div className='input-field'>
                         <label htmlFor="">Mật khẩu</label>
-                        <input type="text" name="" id="" />
+                        <input type="text" onChange={(e) => setPassword(e.target.value)}/>
                     </div>
                     
                     <div className='input-checkbox-field'>
                         <input type="checkbox" checked={savePassword} onChange={(e) => setSavePassword(e.target.checked)} name="" id="" />
                         <label htmlFor="" id='save-password'  onClick={(e) => setSavePassword(!savePassword)}>Lưu mật khẩu</label>
                     </div>
-                    <button>Đăng nhập</button>
+                    <button onClick={handleSignup}>Đăng nhập</button>
                 </div>
             </div>
         </div>

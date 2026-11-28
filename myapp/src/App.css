@@ -182,3 +182,12 @@
     border-right-color: var(--border);
   }
 }
+
+.navbar-fixed-top .navbar-nav {
+  display: flex;
+  flex-direction: row;
+  margin: 0;
+}
+.navbar-fixed-top .navbar-nav > li {
+  float: left;
+}

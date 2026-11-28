@@ -9,10 +9,12 @@
 }
 
 .container {
-    margin: 10%;
+    margin: max(40px, 10%);
     background-color: rgb(48, 48, 48);
     border-radius: 5px;
     padding: 20px;
+    width: 80%;
+    min-width: 400px;
 }
 
 .forgot-password{

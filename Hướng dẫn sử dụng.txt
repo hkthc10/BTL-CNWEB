@@ -1,2 +1,12 @@
-cd myapp
-npm run dev
+- Bước 1:
++ CTRL + `
++ Dán vào
+    cd graphql-csdl
+    node --watch index.js
+Note: ĐỪNG TẮT CMD/powershell này
+
+- Bước 2:
++ Tạo một cmd hoặc powershell mới
++ Dán vào
+    cd myapp
+    npm run dev
