@@ -6,7 +6,10 @@ export const AppContext = createContext();
 // 2. Tạo Provider để bọc toàn bộ ứng dụng
 export function AppProvider({ children }) {
   // Khai báo các state muốn dùng chung toàn web ở đây
-  const [user, setUser] = useState(null); // null = chưa đăng nhập, hoặc { name: 'An', role: 'admin' }
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem("User");
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
 
   return (
     <AppContext.Provider value={{ user, setUser }}>

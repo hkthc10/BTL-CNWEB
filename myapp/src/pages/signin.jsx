@@ -11,18 +11,35 @@ export default function Signin() {
     const navigate = useNavigate();
     const handleSignin = async () => {
         try {
-            const data = await callGraphQL(
+            const sign = await callGraphQL(
                 `
-                    mutation($tt: String!, $password: String!) {
-                    signin(tt: $tt, password: $password)
-                }`,
+                    mutation($tt: String!, $password: String!) 
+                    {
+                        signin(tt: $tt, password: $password)
+                    }
+                `,
                 { tt, password }
             );
-            setUser({
-                name: tt,
-                email: tt,
-            });
-            localStorage.setItem('token', data.signin); // Lưu token vào trình duyệt
+            const data = await callGraphQL(
+                `
+                query($name: String, $email: String){
+                    user(name: $name, email: $email){
+                        name
+                        email
+                    }
+                }
+                `,
+                {
+                    name: tt, 
+                    email: tt
+                }
+            )
+            const userInfo = {
+                name: data.user?.name,
+                email: data.user?.email
+            };
+            setUser(userInfo);
+            localStorage.setItem("User", JSON.stringify(userInfo));
             alert("Đăng nhập thành công");
             navigate('/');
         } catch (error) {

@@ -12,6 +12,11 @@ let products = [];
 const clearAllUser = () => users = [];
 
 const typeDefs = `#graphql
+  input Identify @oneOf {
+  name: String
+  email: String
+  }
+
   type User {
     name: String!,
     email: String!,
@@ -30,12 +35,14 @@ const typeDefs = `#graphql
     products: [Product!]!
     product(id: ID!): Product
     users: [User!]!
+    user(name: String, email: String): User
   }
 
   type Mutation {
     signup(name: String!, email: String!, password: String!): String!
     signin(tt: String!, password: String!): String!
     signout: Boolean!
+    setUserRank(identify: Identify!, rank: Int!): Boolean!
     addProduct(name: String!, image: String!, description: String): Product!
     editProduct(id: ID!, name: String!): Product!
     delProduct(id: ID!): Boolean!
@@ -49,6 +56,7 @@ const resolvers = {
     products: () => products,
     product: (_, { id }) => products.find(p => p.id === id),
     users: () => users,
+    user: (_, {name, email}) => users.find(u => u.name === name || u.email === email),
   },
   Mutation: {
     signup: (_, { name, email, password }) => {
@@ -86,6 +94,14 @@ const resolvers = {
       const idx = products.findIndex(p => p.id === id);
       if (idx === -1) return false;
       products.splice(idx, 1);
+      return true;
+    },
+    setUserRank: (_, {identify, rank}) => {
+      const user = users.find(u => (u.name === identify.name || u.email === identify.email));
+      if (!user) {
+        return false;
+      }
+      user.rank = rank;
       return true;
     },
     clearAllUsers: () => {
