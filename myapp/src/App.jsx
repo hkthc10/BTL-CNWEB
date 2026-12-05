@@ -1,27 +1,57 @@
-import { BrowserRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useContext, useEffect } from 'react';
 import Home from './pages/home';
 import Products from './pages/products';
 import Signin from './pages/signin';
 import Signup from './pages/signup';
-import { useContext, useEffect } from 'react';
-import { AppContext } from './context/AppContext';
 import ItemDetail from './pages/itemDetail';
+import AdminDashboard from './pages/AdminDashboard';
+import ProtectedRoute from './components/ProtectedRoute';
+import { AppContext } from './context/AppContext';
 import { callGraphQL } from './api';
+import {
+  ROLES,
+  canManageProducts,
+  getRoleBadgeClass,
+  getRoleLabel,
+  isAdmin,
+} from './utils/roles';
 
 function NavBar() {
-  const { user, setUser } = useContext(AppContext)
+  const { user, logout } = useContext(AppContext);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
+
   return (
-    <>
-      <nav className="navbar navbar-expand sticky-top text-bg-dark">
-        <div className="container-fluid">
-          <Link className="navbar-brand" to="/">
-            WebSiteName
-          </Link>
-          <ul className="navbar-nav me-auto">
+    <div className="container d-flex flex-column min-vh-100">
+      <nav className="navbar navbar-expand-lg bg-body-tertiary border border-top-0 border-secondary-subtle px-3 sticky-top">
+        <Link className="navbar-brand fw-bold d-flex align-items-center gap-2 me-3 text-nowrap" to="/">
+          <span className="badge text-bg-primary px-2 py-1">SP</span>
+          <span>Giới thiệu Sản phẩm</span>
+        </Link>
+
+        <button
+          className="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#mainNavbar"
+          aria-controls="mainNavbar"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span className="navbar-toggler-icon" />
+        </button>
+
+        <div className="collapse navbar-collapse" id="mainNavbar">
+          <ul className="navbar-nav me-auto my-2 my-lg-0">
             <li className="nav-item">
               <Link
-                className={`nav-link ${location.pathname === '/' ? 'active fw-bold' : ''}`}
+                className={`nav-link text-nowrap ${location.pathname === '/' ? 'active fw-semibold' : ''}`}
                 to="/"
               >
                 Trang chủ
@@ -29,116 +59,132 @@ function NavBar() {
             </li>
             <li className="nav-item">
               <Link
-                className={`nav-link ${location.pathname === '/products' ? 'active fw-bold' : ''}`}
+                className={`nav-link text-nowrap ${
+                  location.pathname === '/products' || location.pathname === '/itemDetail'
+                    ? 'active fw-semibold'
+                    : ''
+                }`}
                 to="/products"
               >
                 Sản phẩm
               </Link>
             </li>
+            {canManageProducts(user) && (
+              <li className="nav-item">
+                <Link
+                  className={`nav-link text-warning text-nowrap ${
+                    location.pathname === '/admin' ? 'active fw-semibold' : ''
+                  }`}
+                  to="/admin"
+                >
+                  {isAdmin(user) ? 'Quản trị' : 'Quản lý'}
+                </Link>
+              </li>
+            )}
           </ul>
-          <ul className="navbar-nav ms-auto gap-3 me-2">
-            {user ?
-              (
-                <>
-                  <li className="nav-item">
-                    <span className="navbar-text text-white fw-semibold">
-                      Xin chào, {user.name}
-                    </span>
-                  </li>
-                  <li className="nav-item">
-                    <button onClick={() => { localStorage.removeItem("User"); setUser(null) }}>
-                      Logout
-                    </button>
-                  </li>
-                </>
-              ) :
-              (
-                <>
-                  <li className="nav-item">
-                    <Link
-                      className={`nav-link ${location.pathname === '/signin' ? 'active fw-bold' : ''}`}
-                      to="/signin"
-                    >
-                      Đăng nhập
-                    </Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link
-                      className={`nav-link ${location.pathname === '/signup' ? 'active fw-bold' : ''}`}
-                      to="/signup"
-                    >
-                      Đăng ký
-                    </Link>
-                  </li>
-                </>
-              )
-            }
-          </ul>
+
+          <div className="d-flex align-items-center gap-2 flex-wrap pt-2 pt-lg-0">
+            {user ? (
+              <>
+                <span
+                  className="navbar-text text-light small text-truncate"
+                  style={{ maxWidth: 150 }}
+                  title={user.name}
+                >
+                  {user.name}
+                </span>
+                {canManageProducts(user) && (
+                  <span className={getRoleBadgeClass(user.rank)}>
+                    {getRoleLabel(user.rank)}
+                  </span>
+                )}
+                <button className="btn btn-outline-light btn-sm text-nowrap ms-1" onClick={handleLogout}>
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <>
+                <Link className="btn btn-outline-light btn-sm text-nowrap" to="/signin">
+                  Đăng nhập
+                </Link>
+                <Link className="btn btn-primary btn-sm text-nowrap" to="/signup">
+                  Đăng ký
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </nav>
-      <div style={{ padding: '20px' }}>
+
+      <main className="py-4 flex-grow-1">
         <Outlet />
-      </div>
-    </>
+      </main>
+
+      <footer className="border-top border-secondary-subtle py-3 text-center text-secondary small mt-auto">
+        Giới thiệu Sản phẩm © {new Date().getFullYear()}
+      </footer>
+    </div>
   );
 }
 
 export default function App() {
+  const { setUser } = useContext(AppContext);
+
   useEffect(() => {
     const handleKeyDown = async (e) => {
-      if (e.altKey && e.key === "Enter") {
+      if (e.altKey && e.key === 'Enter') {
         e.preventDefault();
 
-        // 1. Lấy và parse dữ liệu user an toàn (đúng key "User")
-        const savedUser = localStorage.getItem("User");
-        if (!savedUser) {
-          alert("Bạn cần đăng nhập trước!");
+        const token = localStorage.getItem('token');
+        if (!token) {
+          alert('Bạn cần đăng nhập trước!');
           return;
         }
 
-        const parsedUser = JSON.parse(savedUser);
-
         try {
-          // 2. Gọi trực tiếp callGraphQL (hoặc gọi hàm upgradeRank())
-          await callGraphQL(
-            `mutation SetUserRank($rank: Int!, $identify: Identify!) {
-              setUserRank(rank: $rank, identify: $identify)
-            }`,
-            {
-              // Nếu Identify là @oneOf thì chỉ truyền 1 trường (email hoặc name)
-              identify: {
-                email: parsedUser.email,
-              },
-              rank: 2,
+          const data = await callGraphQL(`
+            mutation {
+              bootstrapAdmin {
+                id
+                name
+                email
+                rank
+                roleName
+              }
             }
-          );
+          `);
 
-          // 3. Cập nhật lại rank trong localStorage nếu cần
-          const updatedUser = { ...parsedUser, rank: 2 };
-          localStorage.setItem("User", JSON.stringify(updatedUser));
-
-          alert("Bạn đã trở thành Admin!");
-          console.log("Bạn đã trở thành Admin");
+          setUser(data.bootstrapAdmin);
+          alert('Bạn đã trở thành Admin!');
         } catch (err) {
           alert(err.message);
         }
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [setUser]);
+
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<NavBar />} >
+        <Route element={<NavBar />}>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/itemDetail" element={<ItemDetail />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute minRank={ROLES.COLLABORATOR}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
         </Route>
-        <Route path='/signin' element={<Signin />} />
+        <Route path="/signin" element={<Signin />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>
     </BrowserRouter>

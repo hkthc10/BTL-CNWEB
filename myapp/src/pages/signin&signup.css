@@ -1,96 +1,144 @@
-.to-home {
-    position: fixed;
+.auth-page {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  position: relative;
 }
 
-.to-home button {
-    width: 50px;
-    height: 50px;
-    background-color: rgb(234, 234, 234);
+.auth-back-btn {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(17, 21, 36, 0.82);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.container {
-    margin: max(40px, 10%);
-    background-color: rgb(48, 48, 48);
-    border-radius: 5px;
-    padding: 20px;
-    width: 80%;
-    min-width: 400px;
+.auth-back-btn:hover {
+  border-color: var(--border-accent);
+  background: rgba(25, 31, 52, 0.95);
+  transform: translateX(-2px);
 }
 
-.forgot-password{
-    display: flex;
-    justify-self: center;
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 32px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 92, 246, 0.12);
 }
 
-.container a {
-    color: rgb(255, 255, 255);
-    text-decoration: none;
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 28px;
 }
 
-.change-type {
-    margin-bottom: 30px;
+.auth-brand-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent-gradient);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 26px rgba(139, 92, 246, 0.42);
 }
 
-.container a:hover {
-    text-decoration: underline;
+.auth-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0 0 6px;
 }
 
-.change-type {
-    display: flex;
-    justify-self: right;
+.auth-subtitle {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0;
 }
 
-.sign-frame {
-    padding: 0px 30px 0px;
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.sign-frame label {
-    color: rgb(255, 255, 255);
-    justify-self: left;
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.sign-frame button {
-    color: rgb(255, 255, 255);
-    background-color: rgb(106, 106, 106);
-    width: 30%;
-    height: 20%;
-    margin-bottom: 10px;
-    display: flex;
-    justify-self: center;
-    justify-content: center;
+.auth-field label {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
-.input-field {
-    margin-bottom: 20px;
+.auth-field input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #0c0f1b;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.input-field input {
-    height: 25px;
-    background-color: rgb(220, 220, 220);
-    transition: 0.5s ease;
-    color: black;
-    width: 100%;
+.auth-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
 }
 
-.input-field input:focus {
-    background-color: rgb(237, 237, 237);
+.auth-field input::placeholder {
+  color: var(--text-muted);
 }
 
-.title {
-    text-align: center;
+.auth-submit {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 18px;
 }
 
-.input-checkbox-field input{
-    vertical-align: middle;
+.auth-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
-#save-password:hover {
-    cursor: pointer;
+.auth-footer a {
+  color: var(--accent-bright);
+  font-weight: 600;
 }
 
-input[type="checkbox" i] {
-    cursor: pointer;
-}
-.container {
-    user-select: none;
+.auth-footer a:hover {
+  text-decoration: underline;
 }
