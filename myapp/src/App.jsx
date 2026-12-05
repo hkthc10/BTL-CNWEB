@@ -18,7 +18,7 @@ import {
 } from './utils/roles';
 
 function NavBar() {
-  const { user, logout } = useContext(AppContext);
+  const { user, logout, theme, toggleTheme } = useContext(AppContext);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -72,7 +72,7 @@ function NavBar() {
             {canManageProducts(user) && (
               <li className="nav-item">
                 <Link
-                  className={`nav-link text-warning text-nowrap ${
+                  className={`nav-link nav-manage-link text-nowrap ${
                     location.pathname === '/admin' ? 'active fw-semibold' : ''
                   }`}
                   to="/admin"
@@ -84,10 +84,19 @@ function NavBar() {
           </ul>
 
           <div className="d-flex align-items-center gap-2 flex-wrap pt-2 pt-lg-0">
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm text-nowrap"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+            >
+              {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+            </button>
+
             {user ? (
               <>
                 <span
-                  className="navbar-text text-light small text-truncate"
+                  className="navbar-text text-body small text-truncate"
                   style={{ maxWidth: 150 }}
                   title={user.name}
                 >
@@ -98,13 +107,13 @@ function NavBar() {
                     {getRoleLabel(user.rank)}
                   </span>
                 )}
-                <button className="btn btn-outline-light btn-sm text-nowrap ms-1" onClick={handleLogout}>
+                <button className="btn btn-outline-secondary btn-sm text-nowrap ms-1" onClick={handleLogout}>
                   Đăng xuất
                 </button>
               </>
             ) : (
               <>
-                <Link className="btn btn-outline-light btn-sm text-nowrap" to="/signin">
+                <Link className="btn btn-outline-secondary btn-sm text-nowrap" to="/signin">
                   Đăng nhập
                 </Link>
                 <Link className="btn btn-primary btn-sm text-nowrap" to="/signup">

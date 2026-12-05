@@ -287,7 +287,11 @@ export default function AdminDashboard() {
           <li className="nav-item">
             <button
               type="button"
-              className={`nav-link ${activeTab === 'products' ? 'active' : 'bg-body-tertiary text-light'}`}
+              className={`nav-link ${
+                activeTab === 'products'
+                  ? 'active'
+                  : 'bg-body-tertiary text-body border border-secondary-subtle'
+              }`}
               onClick={() => setActiveTab('products')}
             >
               Sản phẩm
@@ -296,7 +300,11 @@ export default function AdminDashboard() {
           <li className="nav-item">
             <button
               type="button"
-              className={`nav-link ${activeTab === 'users' ? 'active' : 'bg-body-tertiary text-light'}`}
+              className={`nav-link ${
+                activeTab === 'users'
+                  ? 'active'
+                  : 'bg-body-tertiary text-body border border-secondary-subtle'
+              }`}
               onClick={() => {
                 setLoadingUsers(true);
                 setActiveTab('users');
@@ -389,7 +397,7 @@ export default function AdminDashboard() {
               ) : (
                 <>
                   <div className="table-responsive">
-                    <table className="table table-dark table-hover align-middle mb-0">
+                    <table className="table table-hover align-middle mb-0">
                       <thead>
                         <tr>
                           <th style={{ width: 55 }}>#</th>
@@ -423,7 +431,7 @@ export default function AdminDashboard() {
                               <div className="d-inline-flex gap-1">
                                 <Link
                                   to={`/itemDetail?id=${p.id}`}
-                                  className="btn btn-outline-light btn-sm"
+                                  className="btn btn-outline-secondary btn-sm"
                                 >
                                   Xem
                                 </Link>
@@ -498,7 +506,7 @@ export default function AdminDashboard() {
         <div className="card bg-body-tertiary border-secondary-subtle">
           <div className="card-header d-flex justify-content-between align-items-center">
             <span className="fw-semibold">Danh sách tài khoản ({users.length})</span>
-            <button className="btn btn-outline-light btn-sm" onClick={fetchUsers}>
+            <button className="btn btn-outline-secondary btn-sm" onClick={fetchUsers}>
               Làm mới
             </button>
           </div>
@@ -509,7 +517,7 @@ export default function AdminDashboard() {
             <div className="p-4 text-center text-secondary">Chưa có người dùng nào.</div>
           ) : (
             <div className="table-responsive">
-              <table className="table table-dark table-hover align-middle mb-0">
+              <table className="table table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th style={{ width: 60 }}>#</th>

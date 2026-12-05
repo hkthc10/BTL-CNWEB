@@ -141,7 +141,7 @@ export default function ItemDetail() {
       <div className="card bg-body-tertiary border-secondary-subtle text-center py-5">
         <div className="card-body">
           <p className="text-danger fs-5 mb-3">Không tìm thấy sản phẩm.</p>
-          <button className="btn btn-outline-light btn-sm" onClick={() => navigate('/products')}>
+          <button className="btn btn-outline-secondary btn-sm" onClick={() => navigate('/products')}>
             ← Quay lại danh mục
           </button>
         </div>
@@ -171,7 +171,7 @@ export default function ItemDetail() {
         <div className="card-body p-4">
           <div className="row g-4 align-items-start">
             <div className="col-12 col-md-5">
-              <div className="ratio ratio-4x3 rounded-3 overflow-hidden bg-dark border border-secondary-subtle">
+              <div className="ratio ratio-4x3 rounded-3 overflow-hidden bg-body-secondary border border-secondary-subtle">
                 <img
                   src={formatImageSrc(item.image) || defaultImg}
                   alt={item.name}
@@ -238,27 +238,23 @@ export default function ItemDetail() {
                     </p>
                   </div>
 
-                  <div className="d-flex flex-wrap gap-2 pt-3 border-top border-secondary-subtle">
-                    <button
-                      className="btn btn-outline-secondary btn-sm"
-                      onClick={() => navigate('/products')}
-                    >
-                      ← Danh mục sản phẩm
-                    </button>
-                    {allowEdit && (
-                      <button
-                        className="btn btn-outline-warning btn-sm"
-                        onClick={() => setIsEditing(true)}
-                      >
-                        Chỉnh sửa thông tin
-                      </button>
-                    )}
-                    {allowDelete && (
-                      <button className="btn btn-outline-danger btn-sm" onClick={handleDelete}>
-                        Xóa sản phẩm
-                      </button>
-                    )}
-                  </div>
+                  {(allowEdit || allowDelete) && (
+                    <div className="d-flex flex-wrap gap-2 pt-3 border-top border-secondary-subtle">
+                      {allowEdit && (
+                        <button
+                          className="btn btn-outline-warning btn-sm"
+                          onClick={() => setIsEditing(true)}
+                        >
+                          Chỉnh sửa thông tin
+                        </button>
+                      )}
+                      {allowDelete && (
+                        <button className="btn btn-outline-danger btn-sm" onClick={handleDelete}>
+                          Xóa sản phẩm
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>

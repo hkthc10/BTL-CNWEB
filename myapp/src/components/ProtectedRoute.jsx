@@ -24,7 +24,7 @@ export default function ProtectedRoute({ minRank, children }) {
             <Link to="/signin" className="btn btn-primary">
               Đăng nhập
             </Link>
-            <Link to="/" className="btn btn-outline-light">
+            <Link to="/" className="btn btn-outline-secondary">
               Về trang chủ
             </Link>
           </div>
@@ -39,7 +39,7 @@ export default function ProtectedRoute({ minRank, children }) {
         <div className="card-body">
           <h4 className="card-title text-danger mb-2">403 — Không có quyền truy cập</h4>
           <p className="text-secondary mb-4">Bạn không có quyền truy cập trang này.</p>
-          <Link to="/" className="btn btn-outline-light">
+          <Link to="/" className="btn btn-outline-secondary">
             ← Quay lại trang chủ
           </Link>
         </div>

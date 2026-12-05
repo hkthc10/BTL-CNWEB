@@ -70,7 +70,7 @@ export default function Home() {
               <button type="submit" className="btn btn-primary px-4">
                 Tìm kiếm
               </button>
-              <Link to="/products" className="btn btn-outline-light">
+              <Link to="/products" className="btn btn-outline-secondary">
                 Xem tất cả
               </Link>
             </form>
@@ -88,7 +88,7 @@ export default function Home() {
           <div className="card bg-body-tertiary border-secondary-subtle overflow-hidden">
             <div className="row g-0 align-items-center">
               <div className="col-md-5">
-                <div className="ratio ratio-4x3 bg-dark">
+                <div className="ratio ratio-4x3 bg-body-secondary">
                   <img
                     src={formatImageSrc(spotlight.image) || defaultImg}
                     alt={spotlight.name}
@@ -104,7 +104,7 @@ export default function Home() {
                       Ngày đăng: {formatDate(spotlight.createdAt)}
                     </p>
                   )}
-                  <p className="card-text text-secondary mb-4" style={{ whiteSpace: 'pre-line' }}>
+                  <p className="card-text text-body mb-4" style={{ whiteSpace: 'pre-line' }}>
                     {spotlight.description || 'Xem chi tiết để biết thêm thông tin về sản phẩm này.'}
                   </p>
                   <Link to={`/itemDetail?id=${spotlight.id}`} className="btn btn-primary">

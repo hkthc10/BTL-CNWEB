@@ -1,16 +1,41 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
 import { GraphQLError } from 'graphql';
 import jwt from 'jsonwebtoken';
-import sql from 'mssql';
 
-const SECRET = 'bi_mat';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.join(__dirname, '.env');
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex === -1) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    const val = trimmed.slice(eqIndex + 1).trim().replace(/^["']|["']$/g, '');
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
+const SECRET = process.env.JWT_SECRET || 'bi_mat';
+const PORT = Number(process.env.PORT || 4000);
+const DB_FILE = process.env.DB_FILE
+  ? path.resolve(__dirname, process.env.DB_FILE)
+  : path.join(__dirname, 'database.db');
+
 const blacklist = new Set();
 
 export const ROLES = {
   USER: 0,         // Người dùng bình thường
-  COLLABORATOR: 1, // Cộng tác viên (dùng được một số chức năng của Admin: thêm/sửa sản phẩm)
-  ADMIN: 2,        // Quản trị viên (toàn quyền)
+  COLLABORATOR: 1, // Cộng tác viên
+  ADMIN: 2,        // Admin
 };
 
 const ROLE_NAMES = {
@@ -20,40 +45,29 @@ const ROLE_NAMES = {
 };
 
 const getRoleName = (rank) => ROLE_NAMES[rank] || 'Người dùng';
-
 const genToken = (user) => jwt.sign({ id: user.id }, SECRET);
 
-const dbConfig = {
-  user: 'sa',
-  password: '123456',
-  server: 'localhost',
-  database: 'Quan_ly_San_Pham',
-  options: { encrypt: false, trustServerCertificate: true }
-};
+// Khởi tạo SQLite (tự tạo file database.db và các bảng nếu chưa có)
+const db = new DatabaseSync(DB_FILE);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS NGUOI_DUNG (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    HoTen TEXT NOT NULL UNIQUE,
+    Email TEXT NOT NULL UNIQUE,
+    MatKhau TEXT NOT NULL,
+    Cap_Do INTEGER NOT NULL DEFAULT 0
+  );
 
-let poolPromise = null;
-const getPool = () => {
-  if (!poolPromise) {
-    poolPromise = sql.connect(dbConfig)
-      .then(async (pool) => {
-        await pool.request().query(`
-          IF COL_LENGTH('SAN_PHAM', 'NgayDang') IS NULL
-          BEGIN
-            ALTER TABLE SAN_PHAM
-            ADD NgayDang DATETIME NOT NULL CONSTRAINT DF_SAN_PHAM_NgayDang DEFAULT GETDATE();
-          END
-        `);
-        return pool;
-      })
-      .catch((err) => {
-        poolPromise = null;
-        throw err;
-      });
-  }
-  return poolPromise;
-};
+  CREATE TABLE IF NOT EXISTS SAN_PHAM (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    TenSP TEXT NOT NULL,
+    HinhAnh BLOB,
+    MoTa TEXT,
+    NgayDang TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
 
-// Hàm hỗ trợ chuyển đổi ảnh giữa Base64 (GraphQL) và Buffer (VARBINARY trong SQL)
+// Chuyển đổi ảnh giữa Base64 (GraphQL) và Buffer/BLOB (SQLite)
 const toBuffer = (base64Str) => {
   if (!base64Str) return null;
   const cleaned = base64Str.includes(',') ? base64Str.split(',')[1] : base64Str;
@@ -65,7 +79,7 @@ const formatProduct = (row) => {
   return {
     id: row.id,
     name: row.name,
-    image: row.image ? row.image.toString('base64') : '',
+    image: row.image ? Buffer.from(row.image).toString('base64') : '',
     description: row.description,
     createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
   };
@@ -84,7 +98,6 @@ const formatUser = (row) => {
   };
 };
 
-// Các hàm kiểm tra xác thực và phân quyền
 const requireAuth = (ctx) => {
   if (!ctx.user) {
     throw new GraphQLError('Bạn cần đăng nhập để thực hiện chức năng này', {
@@ -120,7 +133,7 @@ const typeDefs = `#graphql
     roleName: String!
   }
 
-  type Product { 
+  type Product {
     id: ID!
     name: String!
     image: String
@@ -152,56 +165,50 @@ const typeDefs = `#graphql
 
 const resolvers = {
   Query: {
-    me: (_, __, ctx) => {
-      return ctx.user || null;
+    me: (_, __, ctx) => ctx.user || null,
+
+    products: () => {
+      const rows = db
+        .prepare(
+          `SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
+           FROM SAN_PHAM
+           ORDER BY NgayDang DESC, ID DESC`
+        )
+        .all();
+      return rows.map(formatProduct);
     },
 
-    products: async () => {
-      const pool = await getPool();
-      const res = await pool.request().query(`
-        SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
-        FROM SAN_PHAM
-        ORDER BY NgayDang DESC, ID DESC
-      `);
-      return res.recordset.map(formatProduct);
+    product: (_, { id }) => {
+      const row = db
+        .prepare(
+          `SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
+           FROM SAN_PHAM WHERE ID = ?`
+        )
+        .get(Number(id));
+      return formatProduct(row);
     },
 
-    product: async (_, { id }) => {
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('id', sql.Int, Number(id))
-        .query(`
-          SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
-          FROM SAN_PHAM WHERE ID = @id
-        `);
-      return formatProduct(res.recordset[0]);
-    },
-
-    // Chỉ Admin mới được xem danh sách toàn bộ người dùng
-    users: async (_, __, ctx) => {
+    users: (_, __, ctx) => {
       requireMinRank(ctx, ROLES.ADMIN, 'xem danh sách người dùng');
-      const pool = await getPool();
-      const res = await pool.request().query(`
-        SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank 
-        FROM NGUOI_DUNG
-        ORDER BY Cap_Do DESC, ID ASC
-      `);
-      return res.recordset.map(formatUser);
+      const rows = db
+        .prepare(
+          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+           FROM NGUOI_DUNG
+           ORDER BY Cap_Do DESC, ID ASC`
+        )
+        .all();
+      return rows.map(formatUser);
     },
 
-    // Người dùng thường & Cộng tác viên chỉ xem được thông tin của chính mình; Admin xem được tất cả
-    user: async (_, { name, email }, ctx) => {
+    user: (_, { name, email }, ctx) => {
       const currentUser = requireAuth(ctx);
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('name', sql.NVarChar(255), name || null)
-        .input('email', sql.VarChar(50), email || null)
-        .query(`
-          SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank 
-          FROM NGUOI_DUNG 
-          WHERE HoTen = @name OR Email = @email
-        `);
-      const target = res.recordset[0];
+      const target = db
+        .prepare(
+          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+           FROM NGUOI_DUNG
+           WHERE HoTen = ? OR Email = ?`
+        )
+        .get(name || null, email || null);
       if (!target) return null;
 
       if (currentUser.rank < ROLES.ADMIN && target.id !== currentUser.id) {
@@ -214,48 +221,37 @@ const resolvers = {
   },
 
   Mutation: {
-    signup: async (_, { name, email, password }) => {
+    signup: (_, { name, email, password }) => {
       const trimmedName = name.trim();
       const trimmedEmail = email.trim();
       if (!trimmedName || !trimmedEmail || !password) {
         throw new GraphQLError('Vui lòng điền đầy đủ tên, email và mật khẩu');
       }
 
-      const pool = await getPool();
-      const check = await pool.request()
-        .input('name', sql.NVarChar(255), trimmedName)
-        .input('email', sql.VarChar(50), trimmedEmail)
-        .query('SELECT ID FROM NGUOI_DUNG WHERE HoTen = @name OR Email = @email');
+      const existing = db
+        .prepare('SELECT ID FROM NGUOI_DUNG WHERE HoTen = ? OR Email = ?')
+        .get(trimmedName, trimmedEmail);
 
-      if (check.recordset.length > 0) {
+      if (existing) {
         throw new GraphQLError('Tên hoặc Email đã bị sử dụng rồi');
       }
 
-      await pool.request()
-        .input('name', sql.NVarChar(255), trimmedName)
-        .input('email', sql.VarChar(50), trimmedEmail)
-        .input('password', sql.VarChar(255), password)
-        .input('rank', sql.Int, ROLES.USER)
-        .query(`
-          INSERT INTO NGUOI_DUNG (HoTen, Email, MatKhau, Cap_Do) 
-          VALUES (@name, @email, @password, @rank)
-        `);
+      db.prepare(
+        'INSERT INTO NGUOI_DUNG (HoTen, Email, MatKhau, Cap_Do) VALUES (?, ?, ?, ?)'
+      ).run(trimmedName, trimmedEmail, password, ROLES.USER);
 
       return 'Đăng ký thành công!';
     },
 
-    signin: async (_, { tt, password }) => {
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('tt', sql.NVarChar(255), tt)
-        .input('password', sql.VarChar(255), password)
-        .query(`
-          SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
-          FROM NGUOI_DUNG 
-          WHERE (HoTen = @tt OR Email = @tt) AND MatKhau = @password
-        `);
+    signin: (_, { tt, password }) => {
+      const user = db
+        .prepare(
+          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+           FROM NGUOI_DUNG
+           WHERE (HoTen = ? OR Email = ?) AND MatKhau = ?`
+        )
+        .get(tt, tt, password);
 
-      const user = res.recordset[0];
       if (!user) throw new GraphQLError('Sai thông tin đăng nhập');
       return genToken(user);
     },
@@ -266,49 +262,44 @@ const resolvers = {
       return true;
     },
 
-    // Khởi tạo tài khoản Admin đầu tiên nếu hệ thống chưa có Admin nào
-    bootstrapAdmin: async (_, __, ctx) => {
+    bootstrapAdmin: (_, __, ctx) => {
       const currentUser = requireAuth(ctx);
-      const pool = await getPool();
-      const adminCheck = await pool.request()
-        .input('adminRank', sql.Int, ROLES.ADMIN)
-        .query('SELECT COUNT(*) AS count FROM NGUOI_DUNG WHERE Cap_Do = @adminRank');
+      const adminRow = db
+        .prepare('SELECT COUNT(*) AS count FROM NGUOI_DUNG WHERE Cap_Do = ?')
+        .get(ROLES.ADMIN);
 
-      if (adminCheck.recordset[0].count > 0 && currentUser.rank < ROLES.ADMIN) {
+      if (adminRow.count > 0 && currentUser.rank < ROLES.ADMIN) {
         throw new GraphQLError(
           'Hệ thống đã có Admin. Vui lòng liên hệ Admin để được cấp quyền!',
           { extensions: { code: 'FORBIDDEN' } }
         );
       }
 
-      const updated = await pool.request()
-        .input('id', sql.Int, currentUser.id)
-        .input('rank', sql.Int, ROLES.ADMIN)
-        .query(`
-          UPDATE NGUOI_DUNG
-          SET Cap_Do = @rank
-          OUTPUT INSERTED.ID AS id, INSERTED.HoTen AS name, INSERTED.Email AS email, INSERTED.Cap_Do AS rank
-          WHERE ID = @id
-        `);
+      db.prepare('UPDATE NGUOI_DUNG SET Cap_Do = ? WHERE ID = ?').run(
+        ROLES.ADMIN,
+        currentUser.id
+      );
 
-      return formatUser(updated.recordset[0]);
+      const updated = db
+        .prepare(
+          'SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank FROM NGUOI_DUNG WHERE ID = ?'
+        )
+        .get(currentUser.id);
+
+      return formatUser(updated);
     },
 
-    // Chỉ Admin mới được phân quyền cho người dùng (0: Người dùng, 1: Cộng tác viên, 2: Admin)
-    setUserRank: async (_, { identify, rank }, ctx) => {
+    setUserRank: (_, { identify, rank }, ctx) => {
       const currentUser = requireMinRank(ctx, ROLES.ADMIN, 'phân quyền người dùng');
 
       if (![ROLES.USER, ROLES.COLLABORATOR, ROLES.ADMIN].includes(rank)) {
         throw new GraphQLError('Cấp độ phân quyền không hợp lệ (chỉ chấp nhận 0, 1, 2)');
       }
 
-      const pool = await getPool();
-      const targetRes = await pool.request()
-        .input('name', sql.NVarChar(255), identify.name || null)
-        .input('email', sql.VarChar(50), identify.email || null)
-        .query('SELECT ID AS id FROM NGUOI_DUNG WHERE HoTen = @name OR Email = @email');
+      const target = db
+        .prepare('SELECT ID AS id FROM NGUOI_DUNG WHERE HoTen = ? OR Email = ?')
+        .get(identify.name || null, identify.email || null);
 
-      const target = targetRes.recordset[0];
       if (!target) {
         throw new GraphQLError('Không tìm thấy người dùng');
       }
@@ -317,110 +308,90 @@ const resolvers = {
         throw new GraphQLError('Bạn không thể tự hạ quyền Admin của chính mình');
       }
 
-      const res = await pool.request()
-        .input('id', sql.Int, target.id)
-        .input('rank', sql.Int, rank)
-        .query('UPDATE NGUOI_DUNG SET Cap_Do = @rank WHERE ID = @id');
+      const res = db
+        .prepare('UPDATE NGUOI_DUNG SET Cap_Do = ? WHERE ID = ?')
+        .run(rank, target.id);
 
-      return res.rowsAffected[0] > 0;
+      return res.changes > 0;
     },
 
-    // Chỉ Admin mới được xóa người dùng
-    deleteUser: async (_, { id }, ctx) => {
+    deleteUser: (_, { id }, ctx) => {
       const currentUser = requireMinRank(ctx, ROLES.ADMIN, 'xóa người dùng');
 
       if (id === currentUser.id) {
         throw new GraphQLError('Bạn không thể tự xóa tài khoản của chính mình');
       }
 
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('id', sql.Int, id)
-        .query('DELETE FROM NGUOI_DUNG WHERE ID = @id');
-
-      return res.rowsAffected[0] > 0;
+      const res = db.prepare('DELETE FROM NGUOI_DUNG WHERE ID = ?').run(id);
+      return res.changes > 0;
     },
 
-    // Cộng tác viên (rank >= 1) và Admin (rank === 2) được thêm sản phẩm
-    addProduct: async (_, { name, image, description }, ctx) => {
+    addProduct: (_, { name, image, description }, ctx) => {
       requireMinRank(ctx, ROLES.COLLABORATOR, 'thêm sản phẩm');
 
       if (!name || !name.trim()) {
         throw new GraphQLError('Tên sản phẩm không được để trống');
       }
 
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('name', sql.NVarChar(255), name.trim())
-        .input('image', sql.VarBinary(sql.MAX), toBuffer(image))
-        .input('description', sql.NVarChar(500), description || null)
-        .query(`
-          INSERT INTO SAN_PHAM (TenSP, HinhAnh, MoTa, NgayDang)
-          OUTPUT INSERTED.ID AS id, INSERTED.TenSP AS name, INSERTED.HinhAnh AS image, INSERTED.MoTa AS description, INSERTED.NgayDang AS createdAt
-          VALUES (@name, @image, @description, GETDATE())
-        `);
-      return formatProduct(res.recordset[0]);
+      const createdAt = new Date().toISOString();
+      const res = db
+        .prepare(
+          'INSERT INTO SAN_PHAM (TenSP, HinhAnh, MoTa, NgayDang) VALUES (?, ?, ?, ?)'
+        )
+        .run(name.trim(), toBuffer(image), description || null, createdAt);
+
+      const inserted = db
+        .prepare(
+          `SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
+           FROM SAN_PHAM WHERE ID = ?`
+        )
+        .get(Number(res.lastInsertRowid));
+
+      return formatProduct(inserted);
     },
 
-    // Cộng tác viên (rank >= 1) và Admin (rank === 2) được sửa sản phẩm
-    editProduct: async (_, { id, name, image, description }, ctx) => {
+    editProduct: (_, { id, name, image, description }, ctx) => {
       requireMinRank(ctx, ROLES.COLLABORATOR, 'chỉnh sửa sản phẩm');
 
       if (!name || !name.trim()) {
         throw new GraphQLError('Tên sản phẩm không được để trống');
       }
 
-      const pool = await getPool();
+      const numId = Number(id);
       const hasNewImage = image !== undefined && image !== null;
 
       let res;
       if (hasNewImage) {
-        res = await pool.request()
-          .input('id', sql.Int, Number(id))
-          .input('name', sql.NVarChar(255), name.trim())
-          .input('image', sql.VarBinary(sql.MAX), toBuffer(image))
-          .input('description', sql.NVarChar(500), description || null)
-          .query(`
-            UPDATE SAN_PHAM
-            SET TenSP = @name, HinhAnh = @image, MoTa = @description
-            OUTPUT INSERTED.ID AS id, INSERTED.TenSP AS name, INSERTED.HinhAnh AS image, INSERTED.MoTa AS description, INSERTED.NgayDang AS createdAt
-            WHERE ID = @id
-          `);
+        res = db
+          .prepare('UPDATE SAN_PHAM SET TenSP = ?, HinhAnh = ?, MoTa = ? WHERE ID = ?')
+          .run(name.trim(), toBuffer(image), description || null, numId);
       } else {
-        res = await pool.request()
-          .input('id', sql.Int, Number(id))
-          .input('name', sql.NVarChar(255), name.trim())
-          .input('description', sql.NVarChar(500), description || null)
-          .query(`
-            UPDATE SAN_PHAM
-            SET TenSP = @name, MoTa = @description
-            OUTPUT INSERTED.ID AS id, INSERTED.TenSP AS name, INSERTED.HinhAnh AS image, INSERTED.MoTa AS description, INSERTED.NgayDang AS createdAt
-            WHERE ID = @id
-          `);
+        res = db
+          .prepare('UPDATE SAN_PHAM SET TenSP = ?, MoTa = ? WHERE ID = ?')
+          .run(name.trim(), description || null, numId);
       }
 
-      if (res.recordset.length === 0) throw new GraphQLError('Không tìm thấy sản phẩm');
-      return formatProduct(res.recordset[0]);
+      if (res.changes === 0) throw new GraphQLError('Không tìm thấy sản phẩm');
+
+      const updated = db
+        .prepare(
+          `SELECT ID AS id, TenSP AS name, HinhAnh AS image, MoTa AS description, NgayDang AS createdAt
+           FROM SAN_PHAM WHERE ID = ?`
+        )
+        .get(numId);
+
+      return formatProduct(updated);
     },
 
-    // Chỉ Admin (rank === 2) mới được xóa sản phẩm (Cộng tác viên không được xóa)
-    delProduct: async (_, { id }, ctx) => {
+    delProduct: (_, { id }, ctx) => {
       requireMinRank(ctx, ROLES.ADMIN, 'xóa sản phẩm');
-
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('id', sql.Int, Number(id))
-        .query('DELETE FROM SAN_PHAM WHERE ID = @id');
-      return res.rowsAffected[0] > 0;
+      const res = db.prepare('DELETE FROM SAN_PHAM WHERE ID = ?').run(Number(id));
+      return res.changes > 0;
     },
 
-    // Chỉ Admin mới được xóa toàn bộ người dùng khác (giữ lại tài khoản Admin đang thao tác)
-    clearAllUsers: async (_, __, ctx) => {
+    clearAllUsers: (_, __, ctx) => {
       const currentUser = requireMinRank(ctx, ROLES.ADMIN, 'xóa toàn bộ người dùng');
-      const pool = await getPool();
-      await pool.request()
-        .input('currentId', sql.Int, currentUser.id)
-        .query('DELETE FROM NGUOI_DUNG WHERE ID <> @currentId');
+      db.prepare('DELETE FROM NGUOI_DUNG WHERE ID <> ?').run(currentUser.id);
       return true;
     },
   },
@@ -428,21 +399,18 @@ const resolvers = {
 
 const server = new ApolloServer({ typeDefs, resolvers });
 const { url } = await startStandaloneServer(server, {
-  listen: { port: 4000 },
+  listen: { port: PORT },
   context: async ({ req }) => {
     const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
     if (!token || blacklist.has(token)) return {};
     try {
       const { id } = jwt.verify(token, SECRET);
-      const pool = await getPool();
-      const res = await pool.request()
-        .input('id', sql.Int, Number(id))
-        .query(`
-          SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
-          FROM NGUOI_DUNG
-          WHERE ID = @id
-        `);
-      const user = formatUser(res.recordset[0]);
+      const row = db
+        .prepare(
+          'SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank FROM NGUOI_DUNG WHERE ID = ?'
+        )
+        .get(Number(id));
+      const user = formatUser(row);
       if (!user) return {};
       return { user, userId: user.id, token };
     } catch {
@@ -452,3 +420,4 @@ const { url } = await startStandaloneServer(server, {
 });
 
 console.log(`Server chạy tại: ${url}`);
+console.log(`CSDL SQLite: ${DB_FILE}`);

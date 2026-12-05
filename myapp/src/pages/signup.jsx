@@ -8,7 +8,7 @@ export default function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { setUser } = useContext(AppContext);
+  const { setUser, theme, toggleTheme } = useContext(AppContext);
   const navigate = useNavigate();
 
   const handleSignup = async (e) => {
@@ -60,13 +60,22 @@ export default function Signup() {
   return (
     <div className="container min-vh-100 d-flex flex-column justify-content-center align-items-center py-4">
       <div className="w-100" style={{ maxWidth: 420 }}>
-        <button
-          type="button"
-          className="btn btn-outline-secondary btn-sm mb-3"
-          onClick={() => navigate('/')}
-        >
-          ← Trang chủ
-        </button>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={() => navigate('/')}
+          >
+            ← Trang chủ
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+          </button>
+        </div>
 
         <div className="card bg-body-tertiary border-secondary-subtle shadow">
           <div className="card-body p-4">

@@ -1,12 +1,15 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { callGraphQL } from '../api';
 
-// 1. Khởi tạo Context
 // eslint-disable-next-line react-refresh/only-export-components
 export const AppContext = createContext();
 
-// 2. Tạo Provider để bọc toàn bộ ứng dụng
 export function AppProvider({ children }) {
+  const [theme, setThemeState] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  });
+
   const [user, setUserState] = useState(() => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -21,6 +24,26 @@ export function AppProvider({ children }) {
     }
   });
   const [loadingUser, setLoadingUser] = useState(() => Boolean(localStorage.getItem('token')));
+
+  const setTheme = useCallback((nextTheme) => {
+    const valid = nextTheme === 'light' ? 'light' : 'dark';
+    setThemeState(valid);
+    localStorage.setItem('theme', valid);
+    document.documentElement.setAttribute('data-bs-theme', valid);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', next);
+      document.documentElement.setAttribute('data-bs-theme', next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-bs-theme', theme);
+  }, [theme]);
 
   const setUser = useCallback((userData) => {
     setUserState(userData);
@@ -80,7 +103,6 @@ export function AppProvider({ children }) {
     setUser(null);
   }, [setUser]);
 
-  // Đồng bộ thông tin & quyền mới nhất từ server khi tải trang
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) return;
@@ -122,7 +144,9 @@ export function AppProvider({ children }) {
   }, [setUser]);
 
   return (
-    <AppContext.Provider value={{ user, setUser, loadingUser, refreshUser, logout }}>
+    <AppContext.Provider
+      value={{ user, setUser, loadingUser, refreshUser, logout, theme, setTheme, toggleTheme }}
+    >
       {children}
     </AppContext.Provider>
   );

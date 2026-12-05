@@ -12,7 +12,7 @@ export default function Item({ id, src, name, description, createdAt }) {
       className="card h-100 bg-body-tertiary border-secondary-subtle overflow-hidden product-card"
       onClick={() => navigate(`/itemDetail?id=${id}`)}
     >
-      <div className="ratio ratio-4x3 bg-dark overflow-hidden">
+      <div className="ratio ratio-4x3 bg-body-secondary overflow-hidden">
         <img src={imgSrc} alt={name || 'Sản phẩm'} className="w-100 h-100" loading="lazy" />
       </div>
       <div className="card-body d-flex flex-column">
