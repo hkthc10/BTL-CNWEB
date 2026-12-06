@@ -1,8 +1,20 @@
+import { callDemoGraphQL } from './demoBackend';
+
 const API_URL =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:4000/`;
 
+export const IS_DEMO_MODE =
+  import.meta.env.VITE_DEMO_MODE === 'true' ||
+  (!import.meta.env.VITE_API_URL &&
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.github.io'));
+
 export async function callGraphQL(query, variables = {}) {
+  if (IS_DEMO_MODE) {
+    return callDemoGraphQL(query, variables);
+  }
+
   const token = localStorage.getItem('token');
 
   const res = await fetch(API_URL, {

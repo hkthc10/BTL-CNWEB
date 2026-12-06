@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useContext, useState } from 'react';
-import { callGraphQL } from '../api';
+import { callGraphQL, IS_DEMO_MODE } from '../api';
 import { AppContext } from '../context/AppContext';
 
 export default function Signin() {
@@ -128,6 +128,14 @@ export default function Signin() {
                 Đăng ký ngay
               </Link>
             </p>
+
+            {IS_DEMO_MODE && (
+              <div className="alert alert-secondary small mt-3 mb-0 py-2">
+                <div className="fw-semibold mb-1">Tài khoản trải nghiệm (GitHub Pages):</div>
+                <div>• Admin: <code>admin@demo.vn</code> / <code>123456</code></div>
+                <div>• CTV: <code>ctv@demo.vn</code> / <code>123456</code></div>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useContext, useEffect } from 'react';
 import Home from './pages/home';
 import Products from './pages/products';
@@ -177,8 +177,10 @@ export default function App() {
     };
   }, [setUser]);
 
+  const Router = import.meta.env.BASE_URL !== '/' ? HashRouter : BrowserRouter;
+
   return (
-    <BrowserRouter>
+    <Router>
       <Routes>
         <Route element={<NavBar />}>
           <Route path="/" element={<Home />} />
@@ -196,6 +198,6 @@ export default function App() {
         <Route path="/signin" element={<Signin />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>
-    </BrowserRouter>
+    </Router>
   );
 }
