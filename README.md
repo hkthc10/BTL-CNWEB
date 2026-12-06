@@ -1,4 +1,4 @@
-# Web Giới thiệu Thông tin Sản phẩm
+﻿# Web Giới thiệu Thông tin Sản phẩm
 
 Dự án gồm 2 thư mục chính:
 - `graphql-csdl/` — Backend GraphQL (**Apollo Server 5 + SQLite tích hợp sẵn `node:sqlite` + JWT**)
@@ -64,7 +64,7 @@ Nếu muốn máy khác trong cùng mạng Wi-Fi/LAN truy cập vào máy đang 
 
 ### Phân quyền 3 cấp
 
-| Vai trò | Cấp (`Cap_Do`) | Quyền hạn |
+| Vai trò | Cấp (`CapDo`) | Quyền hạn |
 |---|:---:|---|
 | **Người dùng** | `0` | Xem trang chủ, tìm kiếm, sắp xếp, xem danh mục & chi tiết sản phẩm. |
 | **Cộng tác viên** | `1` | Quyền Người dùng + vào mục **Quản lý** để **thêm** và **chỉnh sửa** sản phẩm. |

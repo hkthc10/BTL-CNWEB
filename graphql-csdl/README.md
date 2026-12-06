@@ -1,4 +1,4 @@
-# Backend GraphQL (`graphql-csdl`)
+﻿# Backend GraphQL (`graphql-csdl`)
 
 Backend GraphQL sử dụng **Apollo Server 5 + SQLite tích hợp sẵn (`node:sqlite`) + JWT**. Không cần cài phần mềm CSDL ngoài.
 
@@ -26,5 +26,5 @@ npm start
 
 - **Công khai**: `products`, `product`, `signup`, `signin`
 - **Đã đăng nhập**: `me`, `signout`, `user` (chỉ xem chính mình trừ Admin), `bootstrapAdmin` (chỉ hoạt động khi hệ thống chưa có Admin)
-- **Cộng tác viên (`Cap_Do >= 1`) & Admin**: `addProduct`, `editProduct`
-- **Chỉ Admin (`Cap_Do = 2`)**: `delProduct`, `users`, `setUserRank`, `deleteUser`, `clearAllUsers`
+- **Cộng tác viên (`CapDo >= 1`) & Admin**: `addProduct`, `editProduct`
+- **Chỉ Admin (`CapDo = 2`)**: `delProduct`, `users`, `setUserRank`, `deleteUser`, `clearAllUsers`

@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
@@ -55,7 +55,7 @@ db.exec(`
     HoTen TEXT NOT NULL UNIQUE,
     Email TEXT NOT NULL UNIQUE,
     MatKhau TEXT NOT NULL,
-    Cap_Do INTEGER NOT NULL DEFAULT 0
+    CapDo INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS SAN_PHAM (
@@ -192,9 +192,9 @@ const resolvers = {
       requireMinRank(ctx, ROLES.ADMIN, 'xem danh sách người dùng');
       const rows = db
         .prepare(
-          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+          `SELECT ID AS id, HoTen AS name, Email AS email, CapDo AS rank
            FROM NGUOI_DUNG
-           ORDER BY Cap_Do DESC, ID ASC`
+           ORDER BY CapDo DESC, ID ASC`
         )
         .all();
       return rows.map(formatUser);
@@ -204,7 +204,7 @@ const resolvers = {
       const currentUser = requireAuth(ctx);
       const target = db
         .prepare(
-          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+          `SELECT ID AS id, HoTen AS name, Email AS email, CapDo AS rank
            FROM NGUOI_DUNG
            WHERE HoTen = ? OR Email = ?`
         )
@@ -237,7 +237,7 @@ const resolvers = {
       }
 
       db.prepare(
-        'INSERT INTO NGUOI_DUNG (HoTen, Email, MatKhau, Cap_Do) VALUES (?, ?, ?, ?)'
+        'INSERT INTO NGUOI_DUNG (HoTen, Email, MatKhau, CapDo) VALUES (?, ?, ?, ?)'
       ).run(trimmedName, trimmedEmail, password, ROLES.USER);
 
       return 'Đăng ký thành công!';
@@ -246,7 +246,7 @@ const resolvers = {
     signin: (_, { tt, password }) => {
       const user = db
         .prepare(
-          `SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank
+          `SELECT ID AS id, HoTen AS name, Email AS email, CapDo AS rank
            FROM NGUOI_DUNG
            WHERE (HoTen = ? OR Email = ?) AND MatKhau = ?`
         )
@@ -265,7 +265,7 @@ const resolvers = {
     bootstrapAdmin: (_, __, ctx) => {
       const currentUser = requireAuth(ctx);
       const adminRow = db
-        .prepare('SELECT COUNT(*) AS count FROM NGUOI_DUNG WHERE Cap_Do = ?')
+        .prepare('SELECT COUNT(*) AS count FROM NGUOI_DUNG WHERE CapDo = ?')
         .get(ROLES.ADMIN);
 
       if (adminRow.count > 0 && currentUser.rank < ROLES.ADMIN) {
@@ -275,14 +275,14 @@ const resolvers = {
         );
       }
 
-      db.prepare('UPDATE NGUOI_DUNG SET Cap_Do = ? WHERE ID = ?').run(
+      db.prepare('UPDATE NGUOI_DUNG SET CapDo = ? WHERE ID = ?').run(
         ROLES.ADMIN,
         currentUser.id
       );
 
       const updated = db
         .prepare(
-          'SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank FROM NGUOI_DUNG WHERE ID = ?'
+          'SELECT ID AS id, HoTen AS name, Email AS email, CapDo AS rank FROM NGUOI_DUNG WHERE ID = ?'
         )
         .get(currentUser.id);
 
@@ -309,7 +309,7 @@ const resolvers = {
       }
 
       const res = db
-        .prepare('UPDATE NGUOI_DUNG SET Cap_Do = ? WHERE ID = ?')
+        .prepare('UPDATE NGUOI_DUNG SET CapDo = ? WHERE ID = ?')
         .run(rank, target.id);
 
       return res.changes > 0;
@@ -407,7 +407,7 @@ const { url } = await startStandaloneServer(server, {
       const { id } = jwt.verify(token, SECRET);
       const row = db
         .prepare(
-          'SELECT ID AS id, HoTen AS name, Email AS email, Cap_Do AS rank FROM NGUOI_DUNG WHERE ID = ?'
+          'SELECT ID AS id, HoTen AS name, Email AS email, CapDo AS rank FROM NGUOI_DUNG WHERE ID = ?'
         )
         .get(Number(id));
       const user = formatUser(row);
