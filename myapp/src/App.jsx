@@ -9,6 +9,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Compare from './pages/compare';
 import Favorites from './pages/favorites';
 import About from './pages/about';
+import AIChatWidget from './components/AIChatWidget';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppContext } from './context/AppContext';
 import { callGraphQL } from './api';
@@ -186,6 +187,8 @@ function NavBar() {
           </button>
         </div>
       )}
+
+      <AIChatWidget />
 
       <footer className="border-top border-secondary-subtle py-4 text-secondary small mt-auto">
         <div className="row g-3 align-items-center">

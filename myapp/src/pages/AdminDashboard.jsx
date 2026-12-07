@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 import defaultImg from '../assets/DefaultImg.png';
+import { generateProductDraftWithAI } from '../utils/aiAdvisor';
 import {
   PRODUCT_CATEGORIES,
   ROLES,
@@ -43,6 +44,7 @@ export default function AdminDashboard() {
   const [productImageBase64, setProductImageBase64] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [savingProduct, setSavingProduct] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
 
   // Người dùng
   const [users, setUsers] = useState([]);
@@ -280,6 +282,23 @@ export default function AdminDashboard() {
     setProductImageBase64(null);
     setImagePreview(formatImageSrc(product.image));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleAiGenerateContent = async () => {
+    if (!productName.trim()) {
+      alert('Hãy nhập Tên sản phẩm trước để AI gợi ý mô tả & thông số!');
+      return;
+    }
+    setGeneratingAi(true);
+    try {
+      const draft = await generateProductDraftWithAI(productName, productCategory, productBrand);
+      setProductDesc(draft.description);
+      setProductSpecs(draft.specs);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setGeneratingAi(false);
+    }
   };
 
   const handleSubmitProduct = async (e) => {
@@ -602,8 +621,18 @@ export default function AdminDashboard() {
                       placeholder="VD: 15990000"
                     />
                   </div>
+                  <div className="mb-2 d-flex justify-content-between align-items-center">
+                    <label className="form-label small mb-0">Mô tả tổng quan</label>
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary btn-sm py-0 px-2"
+                      onClick={handleAiGenerateContent}
+                      disabled={generatingAi}
+                    >
+                      {generatingAi ? 'Đang sinh...' : '✨ AI Gợi ý mô tả & thông số'}
+                    </button>
+                  </div>
                   <div className="mb-2">
-                    <label className="form-label small">Mô tả tổng quan</label>
                     <textarea
                       className="form-control form-control-sm"
                       rows={2}

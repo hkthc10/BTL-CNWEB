@@ -472,3 +472,24 @@ body {
   z-index: 1040;
   max-width: calc(100vw - 2rem);
 }
+
+.ai-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1050;
+}
+
+.ai-chat-panel {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 4.5rem;
+  width: 370px;
+  max-width: calc(100vw - 2rem);
+  z-index: 1050;
+}
+
+.ai-chat-messages {
+  height: 310px;
+  overflow-y: auto;
+}

@@ -4,6 +4,7 @@ import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 import Item from '../components/item';
 import defaultImg from '../assets/DefaultImg.png';
+import { analyzeProductWithAI } from '../utils/aiAdvisor';
 import {
   PRODUCT_CATEGORIES,
   canDeleteProduct,
@@ -44,6 +45,8 @@ export default function ItemDetail() {
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState(null);
+  const [loadingAi, setLoadingAi] = useState(false);
 
   const allowEdit = canManageProducts(user);
   const allowDelete = canDeleteProduct(user);
@@ -117,6 +120,7 @@ export default function ItemDetail() {
         );
         if (cancelled) return;
         setIsEditing(false);
+        setAiAnalysis(null);
         if (data.product) {
           setItem(data.product);
           populateEditFields(data.product);
@@ -221,6 +225,19 @@ export default function ItemDetail() {
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       alert('Link sản phẩm: ' + window.location.href);
+    }
+  };
+
+  const handleAnalyzeWithAI = async () => {
+    if (!item || loadingAi) return;
+    setLoadingAi(true);
+    try {
+      const res = await analyzeProductWithAI(item, reviews);
+      setAiAnalysis(res);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setLoadingAi(false);
     }
   };
 
@@ -546,6 +563,41 @@ export default function ItemDetail() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* AI Phân tích nhanh sản phẩm */}
+      <div className="card bg-body-tertiary border-primary border-opacity-50 mb-4">
+        <div className="card-body d-flex flex-column gap-2">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div className="fw-semibold d-flex align-items-center gap-2">
+              <span>✨ AI Phân tích & Nhận định nhanh</span>
+              {aiAnalysis?.provider && (
+                <span className="badge text-bg-primary">{aiAnalysis.provider}</span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={handleAnalyzeWithAI}
+              disabled={loadingAi}
+            >
+              {loadingAi
+                ? 'Đang phân tích...'
+                : aiAnalysis
+                ? '↻ Phân tích lại'
+                : '✨ Phân tích sản phẩm này'}
+            </button>
+          </div>
+          {aiAnalysis ? (
+            <div className="small lh-lg pt-1" style={{ whiteSpace: 'pre-line' }}>
+              {aiAnalysis.text}
+            </div>
+          ) : (
+            <p className="text-secondary small mb-0">
+              Bấm nút bên phải để AI tóm tắt điểm mạnh, đối tượng phù hợp và lưu ý trước khi chọn mua dựa trên thông số & đánh giá cộng đồng.
+            </p>
+          )}
         </div>
       </div>
 
