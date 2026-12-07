@@ -29,7 +29,7 @@ export default function Home() {
           setProducts(data.products || []);
         }
       } catch {
-        // Bỏ qua nếu backend chưa khởi động
+        console.log("ERROR Load products");
       }
     })();
     return () => {

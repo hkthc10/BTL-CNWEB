@@ -52,12 +52,20 @@ export function formatImageSrc(src) {
     src.startsWith('data:') ||
     src.startsWith('http://') ||
     src.startsWith('https://') ||
-    src.startsWith('/') ||
     src.startsWith('blob:')
   ) {
     return src;
   }
-  return `data:image/png;base64,${src}`;
+  // Chỉ coi là đường dẫn tệp cục bộ nếu bắt đầu bằng '/' nhưng KHÔNG phải ảnh JPEG Base64 (/9j/...)
+  if (src.startsWith('/') && !src.startsWith('/9j/') && src.length < 260) {
+    return src;
+  }
+  let mime = 'image/png';
+  if (src.startsWith('/9j/')) mime = 'image/jpeg';
+  else if (src.startsWith('R0lGOD')) mime = 'image/gif';
+  else if (src.startsWith('UklGR')) mime = 'image/webp';
+  else if (src.startsWith('PHN2Zy')) mime = 'image/svg+xml';
+  return `data:${mime};base64,${src}`;
 }
 
 export function formatDate(dateValue) {
