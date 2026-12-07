@@ -3,7 +3,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { callGraphQL } from '../api';
 import Item from '../components/item';
 import { AppContext } from '../context/AppContext';
-import { canManageProducts } from '../utils/roles';
+import { PRODUCT_CATEGORIES, canManageProducts } from '../utils/roles';
 
 const ITEMS_PER_PAGE = 8;
 
@@ -11,6 +11,9 @@ export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  const [selectedCategory, setSelectedCategory] = useState(
+    () => searchParams.get('category') || 'Tất cả'
+  );
   const [sortBy, setSortBy] = useState('newest');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -27,6 +30,13 @@ export default function Products() {
               image
               description
               createdAt
+              category
+              brand
+              price
+              sponsored
+              views
+              avgRating
+              reviewCount
             }
           }
         `);
@@ -41,27 +51,46 @@ export default function Products() {
     fetchProducts();
   }, []);
 
+  const syncParams = (nextQ, nextCategory) => {
+    const params = {};
+    if (nextQ.trim()) params.q = nextQ;
+    if (nextCategory && nextCategory !== 'Tất cả') params.category = nextCategory;
+    setSearchParams(params, { replace: true });
+  };
+
   const filteredAndSorted = useMemo(() => {
     const keyword = search.trim().toLowerCase();
-    const list = keyword
-      ? products.filter(
-          (p) =>
-            (p.name || '').toLowerCase().includes(keyword) ||
-            (p.description || '').toLowerCase().includes(keyword)
-        )
-      : [...products];
+    let list = [...products];
+
+    if (selectedCategory !== 'Tất cả') {
+      list = list.filter((p) => (p.category || 'Khác') === selectedCategory);
+    }
+
+    if (keyword) {
+      list = list.filter(
+        (p) =>
+          (p.name || '').toLowerCase().includes(keyword) ||
+          (p.description || '').toLowerCase().includes(keyword) ||
+          (p.brand || '').toLowerCase().includes(keyword) ||
+          (p.category || '').toLowerCase().includes(keyword)
+      );
+    }
 
     if (sortBy === 'newest') {
       list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    } else if (sortBy === 'oldest') {
-      list.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+    } else if (sortBy === 'views') {
+      list.sort((a, b) => (b.views || 0) - (a.views || 0));
+    } else if (sortBy === 'rating') {
+      list.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+    } else if (sortBy === 'price-asc') {
+      list.sort((a, b) => (a.price || 0) - (b.price || 0));
+    } else if (sortBy === 'price-desc') {
+      list.sort((a, b) => (b.price || 0) - (a.price || 0));
     } else if (sortBy === 'name-asc') {
       list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'));
-    } else if (sortBy === 'name-desc') {
-      list.sort((a, b) => (b.name || '').localeCompare(a.name || '', 'vi'));
     }
     return list;
-  }, [products, search, sortBy]);
+  }, [products, search, selectedCategory, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -71,11 +100,13 @@ export default function Products() {
   const handleSearchChange = (value) => {
     setSearch(value);
     setCurrentPage(1);
-    if (value.trim()) {
-      setSearchParams({ q: value }, { replace: true });
-    } else {
-      setSearchParams({}, { replace: true });
-    }
+    syncParams(value, selectedCategory);
+  };
+
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
+    setCurrentPage(1);
+    syncParams(search, cat);
   };
 
   const handlePageChange = (page) => {
@@ -84,9 +115,11 @@ export default function Products() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const allCategories = ['Tất cả', ...PRODUCT_CATEGORIES];
+
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div className="d-flex align-items-center gap-2">
           <h2 className="h3 fw-bold mb-0">Danh mục sản phẩm</h2>
           <span className="badge rounded-pill text-bg-secondary">{filteredAndSorted.length}</span>
@@ -97,7 +130,7 @@ export default function Products() {
             type="search"
             className="form-control form-control-sm"
             style={{ minWidth: 230 }}
-            placeholder="Tìm tên hoặc mô tả sản phẩm..."
+            placeholder="Tìm tên, thương hiệu, mô tả..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
           />
@@ -111,9 +144,11 @@ export default function Products() {
             aria-label="Sắp xếp sản phẩm"
           >
             <option value="newest">Mới nhất</option>
-            <option value="oldest">Cũ nhất</option>
+            <option value="views">Xem nhiều nhất</option>
+            <option value="rating">Đánh giá cao nhất</option>
+            <option value="price-asc">Giá thấp → cao</option>
+            <option value="price-desc">Giá cao → thấp</option>
             <option value="name-asc">Tên A → Z</option>
-            <option value="name-desc">Tên Z → A</option>
           </select>
           {canManageProducts(user) && (
             <Link to="/admin" className="btn btn-primary btn-sm text-nowrap">
@@ -121,6 +156,22 @@ export default function Products() {
             </Link>
           )}
         </div>
+      </div>
+
+      {/* Bộ lọc danh mục dạng chip */}
+      <div className="d-flex flex-wrap gap-2 mb-4">
+        {allCategories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            className={`btn btn-sm rounded-pill ${
+              selectedCategory === cat ? 'btn-primary' : 'btn-outline-secondary'
+            }`}
+            onClick={() => handleCategoryChange(cat)}
+          >
+            {cat}
+          </button>
+        ))}
       </div>
 
       {loading ? (
@@ -131,14 +182,21 @@ export default function Products() {
       ) : filteredAndSorted.length === 0 ? (
         <div className="card bg-body-tertiary border-secondary-subtle text-center py-5">
           <div className="card-body">
-            <h5 className="mb-2">
-              {search.trim() ? 'Không tìm thấy sản phẩm phù hợp' : 'Hiện chưa có sản phẩm nào'}
-            </h5>
-            <p className="text-secondary small mb-0">
-              {search.trim()
-                ? 'Hãy thử tìm kiếm bằng từ khóa khác.'
-                : 'Thông tin sản phẩm sẽ hiển thị tại đây sau khi được cập nhật.'}
+            <h5 className="mb-2">Không tìm thấy sản phẩm phù hợp</h5>
+            <p className="text-secondary small mb-3">
+              Hãy thử chọn danh mục khác hoặc xóa từ khóa tìm kiếm.
             </p>
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm"
+              onClick={() => {
+                setSearch('');
+                setSelectedCategory('Tất cả');
+                setSearchParams({}, { replace: true });
+              }}
+            >
+              Xem tất cả sản phẩm
+            </button>
           </div>
         </div>
       ) : (
@@ -152,6 +210,13 @@ export default function Products() {
                   name={product.name}
                   description={product.description}
                   createdAt={product.createdAt}
+                  category={product.category}
+                  brand={product.brand}
+                  price={product.price}
+                  sponsored={product.sponsored}
+                  views={product.views}
+                  avgRating={product.avgRating}
+                  reviewCount={product.reviewCount}
                 />
               </div>
             ))}

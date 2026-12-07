@@ -4,11 +4,13 @@ import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 import defaultImg from '../assets/DefaultImg.png';
 import {
+  PRODUCT_CATEGORIES,
   ROLES,
   canDeleteProduct,
   canManageUsers,
   formatDate,
   formatImageSrc,
+  formatPrice,
   getRoleBadgeClass,
   getRoleLabel,
 } from '../utils/roles';
@@ -22,21 +24,37 @@ export default function AdminDashboard() {
 
   const [activeTab, setActiveTab] = useState('products');
 
+  // KPI vận hành
+  const [stats, setStats] = useState(null);
+
+  // Sản phẩm
   const [products, setProducts] = useState([]);
   const [productPage, setProductPage] = useState(1);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [productName, setProductName] = useState('');
+  const [productCategory, setProductCategory] = useState('Laptop');
+  const [productBrand, setProductBrand] = useState('');
+  const [productPrice, setProductPrice] = useState('');
   const [productDesc, setProductDesc] = useState('');
+  const [productSpecs, setProductSpecs] = useState('');
+  const [productBuyUrl, setProductBuyUrl] = useState('');
+  const [productSponsored, setProductSponsored] = useState(false);
   const [productImageBase64, setProductImageBase64] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [savingProduct, setSavingProduct] = useState(false);
 
+  // Người dùng
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [rankDrafts, setRankDrafts] = useState({});
 
-  const loadProductsData = useCallback(async () => {
+  // Đối tác & Bản tin
+  const [inquiries, setInquiries] = useState([]);
+  const [subscribers, setSubscribers] = useState([]);
+  const [loadingPartners, setLoadingPartners] = useState(false);
+
+  const loadProductsAndStats = useCallback(async () => {
     const data = await callGraphQL(`
       query {
         products {
@@ -45,23 +63,46 @@ export default function AdminDashboard() {
           image
           description
           createdAt
+          category
+          brand
+          price
+          specs
+          buyUrl
+          sponsored
+          views
+          clicks
+          avgRating
+          reviewCount
+        }
+        siteStats {
+          totalProducts
+          totalViews
+          totalPartnerClicks
+          totalReviews
+          totalInquiries
+          totalSubscribers
+          avgRating
         }
       }
     `);
-    return data.products || [];
+    return {
+      products: data.products || [],
+      stats: data.siteStats || null,
+    };
   }, []);
 
   const fetchProducts = useCallback(async () => {
     setLoadingProducts(true);
     try {
-      const list = await loadProductsData();
-      setProducts(list);
+      const res = await loadProductsAndStats();
+      setProducts(res.products);
+      setStats(res.stats);
     } catch (err) {
       alert(err.message);
     } finally {
       setLoadingProducts(false);
     }
-  }, [loadProductsData]);
+  }, [loadProductsAndStats]);
 
   const loadUsersData = useCallback(async () => {
     const data = await callGraphQL(`
@@ -100,12 +141,55 @@ export default function AdminDashboard() {
     }
   }, [isUserAdmin, loadUsersData, applyUsersList]);
 
+  const loadPartnersData = useCallback(async () => {
+    const data = await callGraphQL(`
+      query {
+        inquiries {
+          id
+          name
+          email
+          organization
+          type
+          message
+          status
+          createdAt
+        }
+        subscribers {
+          id
+          email
+          createdAt
+        }
+      }
+    `);
+    return {
+      inquiries: data.inquiries || [],
+      subscribers: data.subscribers || [],
+    };
+  }, []);
+
+  const fetchPartners = useCallback(async () => {
+    if (!isUserAdmin) return;
+    setLoadingPartners(true);
+    try {
+      const res = await loadPartnersData();
+      setInquiries(res.inquiries);
+      setSubscribers(res.subscribers);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setLoadingPartners(false);
+    }
+  }, [isUserAdmin, loadPartnersData]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const list = await loadProductsData();
-        if (!cancelled) setProducts(list);
+        const res = await loadProductsAndStats();
+        if (!cancelled) {
+          setProducts(res.products);
+          setStats(res.stats);
+        }
       } catch (err) {
         if (!cancelled) alert(err.message);
       } finally {
@@ -115,7 +199,7 @@ export default function AdminDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [loadProductsData]);
+  }, [loadProductsAndStats]);
 
   useEffect(() => {
     if (activeTab !== 'users' || !isUserAdmin) return;
@@ -135,10 +219,37 @@ export default function AdminDashboard() {
     };
   }, [activeTab, isUserAdmin, loadUsersData, applyUsersList]);
 
+  useEffect(() => {
+    if (activeTab !== 'partners' || !isUserAdmin) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await loadPartnersData();
+        if (!cancelled) {
+          setInquiries(res.inquiries);
+          setSubscribers(res.subscribers);
+        }
+      } catch (err) {
+        if (!cancelled) alert(err.message);
+      } finally {
+        if (!cancelled) setLoadingPartners(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, isUserAdmin, loadPartnersData]);
+
   const resetProductForm = () => {
     setEditingId(null);
     setProductName('');
+    setProductCategory('Laptop');
+    setProductBrand('');
+    setProductPrice('');
     setProductDesc('');
+    setProductSpecs('');
+    setProductBuyUrl('');
+    setProductSponsored(false);
     setProductImageBase64(null);
     setImagePreview('');
   };
@@ -159,7 +270,13 @@ export default function AdminDashboard() {
   const handleStartEdit = (product) => {
     setEditingId(product.id);
     setProductName(product.name || '');
+    setProductCategory(product.category || 'Khác');
+    setProductBrand(product.brand || '');
+    setProductPrice(product.price ? String(product.price) : '');
     setProductDesc(product.description || '');
+    setProductSpecs(product.specs || '');
+    setProductBuyUrl(product.buyUrl || '');
+    setProductSponsored(Boolean(product.sponsored));
     setProductImageBase64(null);
     setImagePreview(formatImageSrc(product.image));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -174,33 +291,48 @@ export default function AdminDashboard() {
 
     setSavingProduct(true);
     try {
+      const vars = {
+        name: productName.trim(),
+        image: productImageBase64,
+        description: productDesc.trim(),
+        category: productCategory,
+        brand: productBrand.trim(),
+        price: Number(productPrice) || 0,
+        specs: productSpecs.trim(),
+        buyUrl: productBuyUrl.trim(),
+        sponsored: productSponsored,
+      };
+
       if (editingId) {
         await callGraphQL(
-          `mutation EditProduct($id: ID!, $name: String!, $image: String, $description: String) {
-            editProduct(id: $id, name: $name, image: $image, description: $description) {
-              id
-            }
+          `mutation EditProduct(
+            $id: ID!, $name: String!, $image: String, $description: String,
+            $category: String, $brand: String, $price: Int,
+            $specs: String, $buyUrl: String, $sponsored: Boolean
+          ) {
+            editProduct(
+              id: $id, name: $name, image: $image, description: $description,
+              category: $category, brand: $brand, price: $price,
+              specs: $specs, buyUrl: $buyUrl, sponsored: $sponsored
+            ) { id }
           }`,
-          {
-            id: editingId,
-            name: productName.trim(),
-            image: productImageBase64,
-            description: productDesc.trim(),
-          }
+          { id: editingId, ...vars }
         );
         alert('Cập nhật sản phẩm thành công!');
       } else {
         await callGraphQL(
-          `mutation AddProduct($name: String!, $image: String, $description: String) {
-            addProduct(name: $name, image: $image, description: $description) {
-              id
-            }
+          `mutation AddProduct(
+            $name: String!, $image: String, $description: String,
+            $category: String, $brand: String, $price: Int,
+            $specs: String, $buyUrl: String, $sponsored: Boolean
+          ) {
+            addProduct(
+              name: $name, image: $image, description: $description,
+              category: $category, brand: $brand, price: $price,
+              specs: $specs, buyUrl: $buyUrl, sponsored: $sponsored
+            ) { id }
           }`,
-          {
-            name: productName.trim(),
-            image: productImageBase64,
-            description: productDesc.trim(),
-          }
+          vars
         );
         alert('Thêm sản phẩm thành công!');
       }
@@ -220,9 +352,7 @@ export default function AdminDashboard() {
     }
     try {
       await callGraphQL(
-        `mutation DelProduct($id: ID!) {
-          delProduct(id: $id)
-        }`,
+        `mutation DelProduct($id: ID!) { delProduct(id: $id) }`,
         { id: product.id }
       );
       if (editingId === product.id) resetProductForm();
@@ -239,10 +369,7 @@ export default function AdminDashboard() {
         `mutation SetUserRank($identify: Identify!, $rank: Int!) {
           setUserRank(identify: $identify, rank: $rank)
         }`,
-        {
-          identify: { email: targetUser.email },
-          rank: newRank,
-        }
+        { identify: { email: targetUser.email }, rank: newRank }
       );
       alert(`Đã cập nhật quyền cho ${targetUser.name}`);
       fetchUsers();
@@ -257,15 +384,56 @@ export default function AdminDashboard() {
     }
     try {
       await callGraphQL(
-        `mutation DeleteUser($id: Int!) {
-          deleteUser(id: $id)
-        }`,
+        `mutation DeleteUser($id: Int!) { deleteUser(id: $id) }`,
         { id: targetUser.id }
       );
       fetchUsers();
     } catch (err) {
       alert(err.message);
     }
+  };
+
+  const handleToggleInquiryStatus = async (inquiry) => {
+    const nextStatus = inquiry.status === 'Đã liên hệ' ? 'Mới' : 'Đã liên hệ';
+    try {
+      await callGraphQL(
+        `mutation UpdateInquiry($id: ID!, $status: String!) {
+          updateInquiryStatus(id: $id, status: $status)
+        }`,
+        { id: inquiry.id, status: nextStatus }
+      );
+      fetchPartners();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleExportBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      stats,
+      products: products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        brand: p.brand,
+        price: p.price,
+        description: p.description,
+        specs: p.specs,
+        buyUrl: p.buyUrl,
+        sponsored: p.sponsored,
+        views: p.views,
+        clicks: p.clicks,
+        createdAt: p.createdAt,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `backup-sanpham-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const totalProductPages = Math.max(1, Math.ceil(products.length / ADMIN_PRODUCTS_PER_PAGE));
@@ -276,11 +444,58 @@ export default function AdminDashboard() {
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h2 className="h3 fw-bold mb-0">
-          {isUserAdmin ? 'Quản trị hệ thống' : 'Quản lý sản phẩm'}
-        </h2>
-        <span className={getRoleBadgeClass(user?.rank)}>{getRoleLabel(user?.rank)}</span>
+        <div className="d-flex align-items-center gap-2">
+          <h2 className="h3 fw-bold mb-0">
+            {isUserAdmin ? 'Quản trị & Vận hành hệ thống' : 'Quản lý sản phẩm'}
+          </h2>
+          <span className={getRoleBadgeClass(user?.rank)}>{getRoleLabel(user?.rank)}</span>
+        </div>
+        <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleExportBackup}>
+          ⬇ Sao lưu dữ liệu (JSON)
+        </button>
       </div>
+
+      {/* Thống kê duy trì & hiệu quả trang web */}
+      {stats && (
+        <div className="row g-3 mb-4">
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold text-primary">{stats.totalProducts}</div>
+              <div className="small text-secondary">Sản phẩm</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold text-info">{stats.totalViews}</div>
+              <div className="small text-secondary">Lượt xem</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold text-success">{stats.totalPartnerClicks}</div>
+              <div className="small text-secondary">Click đối tác</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold text-warning">{stats.totalReviews}</div>
+              <div className="small text-secondary">Đánh giá</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold text-danger">{stats.totalInquiries}</div>
+              <div className="small text-secondary">Đề xuất hợp tác</div>
+            </div>
+          </div>
+          <div className="col-6 col-md-4 col-lg-2">
+            <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
+              <div className="fs-4 fw-bold">{stats.totalSubscribers}</div>
+              <div className="small text-secondary">Đăng ký bản tin</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isUserAdmin && (
         <ul className="nav nav-pills mb-4 gap-2">
@@ -313,6 +528,22 @@ export default function AdminDashboard() {
               Người dùng
             </button>
           </li>
+          <li className="nav-item">
+            <button
+              type="button"
+              className={`nav-link ${
+                activeTab === 'partners'
+                  ? 'active'
+                  : 'bg-body-tertiary text-body border border-secondary-subtle'
+              }`}
+              onClick={() => {
+                setLoadingPartners(true);
+                setActiveTab('partners');
+              }}
+            >
+              Đối tác & Bản tin
+            </button>
+          </li>
         </ul>
       )}
 
@@ -321,37 +552,104 @@ export default function AdminDashboard() {
           <div className="col-12 col-lg-4">
             <div className="card bg-body-tertiary border-secondary-subtle">
               <div className="card-header fw-semibold">
-                {editingId ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'}
+                {editingId ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
               </div>
               <div className="card-body">
                 <form onSubmit={handleSubmitProduct}>
-                  <div className="mb-3">
-                    <label className="form-label">Tên sản phẩm</label>
+                  <div className="mb-2">
+                    <label className="form-label small">Tên sản phẩm *</label>
                     <input
                       type="text"
-                      className="form-control"
+                      className="form-control form-control-sm"
                       value={productName}
                       onChange={(e) => setProductName(e.target.value)}
                       placeholder="Nhập tên sản phẩm..."
                       required
                     />
                   </div>
-                  <div className="mb-3">
-                    <label className="form-label">Mô tả</label>
+                  <div className="row g-2 mb-2">
+                    <div className="col-6">
+                      <label className="form-label small">Danh mục</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={productCategory}
+                        onChange={(e) => setProductCategory(e.target.value)}
+                      >
+                        {PRODUCT_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small">Thương hiệu</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        value={productBrand}
+                        onChange={(e) => setProductBrand(e.target.value)}
+                        placeholder="VD: NovaTech"
+                      />
+                    </div>
+                  </div>
+                  <div className="mb-2">
+                    <label className="form-label small">Giá tham khảo (VNĐ)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="form-control form-control-sm"
+                      value={productPrice}
+                      onChange={(e) => setProductPrice(e.target.value)}
+                      placeholder="VD: 15990000"
+                    />
+                  </div>
+                  <div className="mb-2">
+                    <label className="form-label small">Mô tả tổng quan</label>
                     <textarea
-                      className="form-control"
-                      rows={3}
+                      className="form-control form-control-sm"
+                      rows={2}
                       value={productDesc}
                       onChange={(e) => setProductDesc(e.target.value)}
                       placeholder="Nhập mô tả..."
                     />
                   </div>
+                  <div className="mb-2">
+                    <label className="form-label small">Thông số kỹ thuật (mỗi dòng Tên: Giá trị)</label>
+                    <textarea
+                      className="form-control form-control-sm"
+                      rows={3}
+                      value={productSpecs}
+                      onChange={(e) => setProductSpecs(e.target.value)}
+                      placeholder={'Màn hình: 14 inch OLED\nPin: 16 giờ'}
+                    />
+                  </div>
+                  <div className="mb-2">
+                    <label className="form-label small">Link mua / Đối tác (Affiliate)</label>
+                    <input
+                      type="url"
+                      className="form-control form-control-sm"
+                      value={productBuyUrl}
+                      onChange={(e) => setProductBuyUrl(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </div>
+                  <div className="form-check mb-2">
+                    <input
+                      id="admin-sponsored"
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={productSponsored}
+                      onChange={(e) => setProductSponsored(e.target.checked)}
+                    />
+                    <label htmlFor="admin-sponsored" className="form-check-label small">
+                      Gắn nhãn “Đối tác / Tài trợ”
+                    </label>
+                  </div>
                   <div className="mb-3">
-                    <label className="form-label">Hình ảnh</label>
+                    <label className="form-label small">Hình ảnh</label>
                     <input
                       type="file"
                       accept="image/*"
-                      className="form-control"
+                      className="form-control form-control-sm"
                       onChange={handleImageFileChange}
                     />
                     {imagePreview && (
@@ -360,19 +658,19 @@ export default function AdminDashboard() {
                           src={imagePreview}
                           alt="Xem trước"
                           className="rounded border border-secondary-subtle object-fit-cover"
-                          style={{ width: 80, height: 80 }}
+                          style={{ width: 72, height: 72 }}
                         />
                       </div>
                     )}
                   </div>
                   <div className="d-flex gap-2">
-                    <button type="submit" className="btn btn-primary flex-grow-1" disabled={savingProduct}>
+                    <button type="submit" className="btn btn-primary btn-sm flex-grow-1" disabled={savingProduct}>
                       {savingProduct ? 'Đang lưu...' : editingId ? 'Lưu thay đổi' : '+ Thêm sản phẩm'}
                     </button>
                     {editingId && (
                       <button
                         type="button"
-                        className="btn btn-outline-secondary"
+                        className="btn btn-outline-secondary btn-sm"
                         onClick={resetProductForm}
                       >
                         Hủy
@@ -400,32 +698,39 @@ export default function AdminDashboard() {
                     <table className="table table-hover align-middle mb-0">
                       <thead>
                         <tr>
-                          <th style={{ width: 55 }}>#</th>
-                          <th style={{ width: 68 }}>Ảnh</th>
-                          <th>Tên sản phẩm</th>
-                          <th>Mô tả</th>
-                          <th style={{ width: 115 }}>Ngày đăng</th>
-                          <th className="text-end" style={{ width: allowDeleteProduct ? 185 : 130 }}>
+                          <th style={{ width: 58 }}>Ảnh</th>
+                          <th>Sản phẩm</th>
+                          <th>Giá tham khảo</th>
+                          <th className="text-center">Xem / Click</th>
+                          <th className="text-end" style={{ width: allowDeleteProduct ? 175 : 120 }}>
                             Thao tác
                           </th>
                         </tr>
                       </thead>
                       <tbody>
-                        {paginatedProducts.map((p, idx) => (
+                        {paginatedProducts.map((p) => (
                           <tr key={p.id}>
-                            <td className="text-secondary">{startIdx + idx + 1}</td>
                             <td>
                               <img
                                 src={formatImageSrc(p.image) || defaultImg}
                                 alt={p.name}
                                 className="rounded object-fit-cover border border-secondary-subtle"
-                                style={{ width: 48, height: 48 }}
+                                style={{ width: 46, height: 46 }}
                               />
                             </td>
-                            <td className="fw-semibold">{p.name}</td>
-                            <td className="text-secondary small">{p.description || '—'}</td>
-                            <td className="text-secondary small text-nowrap">
-                              {formatDate(p.createdAt) || '—'}
+                            <td>
+                              <div className="fw-semibold">{p.name}</div>
+                              <div className="small text-secondary">
+                                {p.category}
+                                {p.brand ? ` • ${p.brand}` : ''}
+                                {p.sponsored ? ' • Đối tác' : ''}
+                              </div>
+                            </td>
+                            <td className="small fw-semibold text-primary text-nowrap">
+                              {formatPrice(p.price)}
+                            </td>
+                            <td className="small text-center text-nowrap text-secondary">
+                              👁 {p.views} / ↗ {p.clicks}
                             </td>
                             <td className="text-end">
                               <div className="d-inline-flex gap-1">
@@ -589,6 +894,100 @@ export default function AdminDashboard() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === 'partners' && isUserAdmin && (
+        <div className="row g-4">
+          <div className="col-12 col-lg-8">
+            <div className="card bg-body-tertiary border-secondary-subtle">
+              <div className="card-header d-flex justify-content-between align-items-center">
+                <span className="fw-semibold">Đề xuất hợp tác & Tài trợ ({inquiries.length})</span>
+                <button className="btn btn-outline-secondary btn-sm" onClick={fetchPartners}>
+                  Làm mới
+                </button>
+              </div>
+              {loadingPartners ? (
+                <div className="p-4 text-center text-secondary">Đang tải...</div>
+              ) : inquiries.length === 0 ? (
+                <div className="p-4 text-center text-secondary">Chưa có đề xuất hợp tác nào.</div>
+              ) : (
+                <div className="table-responsive">
+                  <table className="table table-hover align-middle mb-0 small">
+                    <thead>
+                      <tr>
+                        <th>Đối tác</th>
+                        <th>Hình thức & Nội dung</th>
+                        <th>Trạng thái</th>
+                        <th className="text-end">Xử lý</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {inquiries.map((inq) => (
+                        <tr key={inq.id}>
+                          <td>
+                            <div className="fw-semibold">{inq.name}</div>
+                            <div className="text-secondary">{inq.organization || 'Cá nhân'}</div>
+                            <div className="text-secondary">{inq.email}</div>
+                          </td>
+                          <td>
+                            <span className="badge text-bg-info mb-1">{inq.type}</span>
+                            <div>{inq.message}</div>
+                            <div className="text-secondary mt-1">{formatDate(inq.createdAt)}</div>
+                          </td>
+                          <td>
+                            <span
+                              className={`badge ${
+                                inq.status === 'Đã liên hệ' ? 'text-bg-success' : 'text-bg-warning'
+                              }`}
+                            >
+                              {inq.status}
+                            </span>
+                          </td>
+                          <td className="text-end">
+                            <button
+                              type="button"
+                              className="btn btn-outline-primary btn-sm text-nowrap"
+                              onClick={() => handleToggleInquiryStatus(inq)}
+                            >
+                              {inq.status === 'Đã liên hệ' ? 'Đánh dấu Mới' : 'Đã liên hệ'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="col-12 col-lg-4">
+            <div className="card bg-body-tertiary border-secondary-subtle">
+              <div className="card-header fw-semibold">
+                Đăng ký nhận bản tin ({subscribers.length})
+              </div>
+              {loadingPartners ? (
+                <div className="p-4 text-center text-secondary">Đang tải...</div>
+              ) : subscribers.length === 0 ? (
+                <div className="p-4 text-center text-secondary small">Chưa có email đăng ký.</div>
+              ) : (
+                <ul className="list-group list-group-flush">
+                  {subscribers.map((sub) => (
+                    <li
+                      key={sub.id}
+                      className="list-group-item bg-transparent d-flex justify-content-between align-items-center small"
+                    >
+                      <span className="text-truncate">{sub.email}</span>
+                      <span className="text-secondary text-nowrap ms-2">
+                        {formatDate(sub.createdAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

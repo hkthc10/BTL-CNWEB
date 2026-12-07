@@ -4,6 +4,23 @@ export const ROLES = {
   ADMIN: 2,
 };
 
+export const PRODUCT_CATEGORIES = [
+  'Laptop',
+  'Âm thanh',
+  'Màn hình',
+  'Phụ kiện',
+  'Thiết bị đeo',
+  'Điện thoại',
+  'Khác',
+];
+
+export const INQUIRY_TYPES = [
+  'Tài trợ sản phẩm nổi bật',
+  'Gửi sản phẩm đánh giá độc lập',
+  'Hợp tác tiếp thị liên kết (Affiliate)',
+  'Quảng cáo thương hiệu',
+];
+
 export function getRoleLabel(rank) {
   switch (Number(rank)) {
     case ROLES.ADMIN:
@@ -52,20 +69,12 @@ export function formatImageSrc(src) {
     src.startsWith('data:') ||
     src.startsWith('http://') ||
     src.startsWith('https://') ||
+    src.startsWith('/') ||
     src.startsWith('blob:')
   ) {
     return src;
   }
-  // Chỉ coi là đường dẫn tệp cục bộ nếu bắt đầu bằng '/' nhưng KHÔNG phải ảnh JPEG Base64 (/9j/...)
-  if (src.startsWith('/') && !src.startsWith('/9j/') && src.length < 260) {
-    return src;
-  }
-  let mime = 'image/png';
-  if (src.startsWith('/9j/')) mime = 'image/jpeg';
-  else if (src.startsWith('R0lGOD')) mime = 'image/gif';
-  else if (src.startsWith('UklGR')) mime = 'image/webp';
-  else if (src.startsWith('PHN2Zy')) mime = 'image/svg+xml';
-  return `data:${mime};base64,${src}`;
+  return `data:image/png;base64,${src}`;
 }
 
 export function formatDate(dateValue) {
@@ -77,4 +86,26 @@ export function formatDate(dateValue) {
     month: '2-digit',
     year: 'numeric',
   });
+}
+
+export function formatPrice(price) {
+  const num = Number(price || 0);
+  if (!num || num <= 0) return 'Liên hệ / Đang cập nhật';
+  return `${num.toLocaleString('vi-VN')} ₫`;
+}
+
+export function parseSpecs(specsText) {
+  if (!specsText || typeof specsText !== 'string') return [];
+  return specsText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf(':');
+      if (idx === -1) return { label: 'Thông số', value: line };
+      return {
+        label: line.slice(0, idx).trim(),
+        value: line.slice(idx + 1).trim(),
+      };
+    });
 }

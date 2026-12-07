@@ -4,11 +4,28 @@ import { callGraphQL } from '../api';
 // eslint-disable-next-line react-refresh/only-export-components
 export const AppContext = createContext();
 
+const FAVORITES_KEY = 'cnweb_favorites_v1';
+const COMPARE_KEY = 'cnweb_compare_v1';
+const MAX_COMPARE = 3;
+
+function readIdList(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function AppProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     const saved = localStorage.getItem('theme');
     return saved === 'light' || saved === 'dark' ? saved : 'dark';
   });
+
+  const [favorites, setFavorites] = useState(() => readIdList(FAVORITES_KEY));
+  const [compareIds, setCompareIds] = useState(() => readIdList(COMPARE_KEY).slice(0, MAX_COMPARE));
 
   const [user, setUserState] = useState(() => {
     const token = localStorage.getItem('token');
@@ -24,6 +41,42 @@ export function AppProvider({ children }) {
     }
   });
   const [loadingUser, setLoadingUser] = useState(() => Boolean(localStorage.getItem('token')));
+
+  const toggleFavorite = useCallback((id) => {
+    const strId = String(id);
+    setFavorites((prev) => {
+      const next = prev.includes(strId) ? prev.filter((x) => x !== strId) : [...prev, strId];
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const isFavorite = useCallback((id) => favorites.includes(String(id)), [favorites]);
+
+  const toggleCompare = useCallback((id) => {
+    const strId = String(id);
+    setCompareIds((prev) => {
+      if (prev.includes(strId)) {
+        const next = prev.filter((x) => x !== strId);
+        localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
+        return next;
+      }
+      if (prev.length >= MAX_COMPARE) {
+        alert(`Chỉ có thể so sánh tối đa ${MAX_COMPARE} sản phẩm cùng lúc.`);
+        return prev;
+      }
+      const next = [...prev, strId];
+      localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareIds([]);
+    localStorage.removeItem(COMPARE_KEY);
+  }, []);
+
+  const isCompared = useCallback((id) => compareIds.includes(String(id)), [compareIds]);
 
   const setTheme = useCallback((nextTheme) => {
     const valid = nextTheme === 'light' ? 'light' : 'dark';
@@ -96,7 +149,7 @@ export function AppProvider({ children }) {
       try {
         await callGraphQL(`mutation { signout }`);
       } catch {
-        // Bỏ qua nếu token đã hết hạn hoặc bị vô hiệu hóa
+        // Bỏ qua nếu token đã hết hạn
       }
     }
     localStorage.removeItem('token');
@@ -145,7 +198,23 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider
-      value={{ user, setUser, loadingUser, refreshUser, logout, theme, setTheme, toggleTheme }}
+      value={{
+        user,
+        setUser,
+        loadingUser,
+        refreshUser,
+        logout,
+        theme,
+        setTheme,
+        toggleTheme,
+        favorites,
+        toggleFavorite,
+        isFavorite,
+        compareIds,
+        toggleCompare,
+        clearCompare,
+        isCompared,
+      }}
     >
       {children}
     </AppContext.Provider>

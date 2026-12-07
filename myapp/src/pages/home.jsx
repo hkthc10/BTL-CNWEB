@@ -1,13 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { callGraphQL } from '../api';
 import Item from '../components/item';
 import defaultImg from '../assets/DefaultImg.png';
-import { formatDate, formatImageSrc } from '../utils/roles';
+import { AppContext } from '../context/AppContext';
+import {
+  PRODUCT_CATEGORIES,
+  formatDate,
+  formatImageSrc,
+  formatPrice,
+  parseSpecs,
+} from '../utils/roles';
 
 export default function Home() {
   const [products, setProducts] = useState([]);
+  const [stats, setStats] = useState(null);
   const [query, setQuery] = useState('');
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterMsg, setNewsletterMsg] = useState('');
+  const [submittingNews, setSubmittingNews] = useState(false);
+  const { isCompared, toggleCompare } = useContext(AppContext);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,14 +34,29 @@ export default function Home() {
               image
               description
               createdAt
+              category
+              brand
+              price
+              specs
+              sponsored
+              views
+              avgRating
+              reviewCount
+            }
+            siteStats {
+              totalProducts
+              totalViews
+              totalReviews
+              avgRating
             }
           }
         `);
         if (!cancelled) {
           setProducts(data.products || []);
+          setStats(data.siteStats || null);
         }
       } catch {
-        console.log("ERROR Load products");
+        // Bỏ qua nếu backend chưa khởi động
       }
     })();
     return () => {
@@ -43,37 +70,115 @@ export default function Home() {
     navigate(trimmed ? `/products?q=${encodeURIComponent(trimmed)}` : '/products');
   };
 
-  const spotlight = products[0] || null;
-  const recentProducts = products.slice(spotlight ? 1 : 0, spotlight ? 5 : 4);
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim()) return;
+    setSubmittingNews(true);
+    setNewsletterMsg('');
+    try {
+      const data = await callGraphQL(
+        `mutation Subscribe($email: String!) {
+          subscribeNewsletter(email: $email)
+        }`,
+        { email: newsletterEmail.trim() }
+      );
+      setNewsletterMsg(data.subscribeNewsletter || 'Đăng ký thành công!');
+      setNewsletterEmail('');
+    } catch (err) {
+      setNewsletterMsg(err.message);
+    } finally {
+      setSubmittingNews(false);
+    }
+  };
+
+  const spotlight = products.find((p) => p.sponsored) || products[0] || null;
+  const trendingProducts = [...products]
+    .sort((a, b) => (b.views || 0) - (a.views || 0))
+    .slice(0, 4);
+  const recentProducts = products
+    .filter((p) => !spotlight || String(p.id) !== String(spotlight.id))
+    .slice(0, 4);
+  const spotlightSpecs = spotlight ? parseSpecs(spotlight.specs).slice(0, 3) : [];
 
   return (
     <div>
-      {/* Hero Banner tập trung tra cứu & giới thiệu sản phẩm */}
-      <section className="p-4 p-md-5 mb-5 rounded-4 bg-body-tertiary border border-secondary-subtle">
+      {/* Hero Banner có thống kê sống & chọn danh mục nhanh */}
+      <section className="hero-banner p-4 p-md-5 mb-5 rounded-4 bg-body-tertiary border border-secondary-subtle">
         <div className="row align-items-center g-4">
           <div className="col-lg-8">
+            <span className="badge text-bg-primary mb-3 px-3 py-2">
+              Nền tảng Giới thiệu, So sánh & Đánh giá Sản phẩm Minh bạch
+            </span>
             <h1 className="display-6 fw-bold mb-3">
-              Giới thiệu thông tin sản phẩm
+              Khám phá thông tin sản phẩm chuẩn xác trước khi chọn mua
             </h1>
             <p className="fs-5 text-secondary mb-4">
-              Tìm hiểu hình ảnh, đặc điểm và mô tả chi tiết của từng sản phẩm một cách trực quan, nhanh chóng.
+              Tra cứu thông số kỹ thuật, giá tham khảo, so sánh trực quan và xem đánh giá thực tế từ cộng đồng người dùng.
             </p>
 
-            <form onSubmit={handleQuickSearch} className="d-flex flex-wrap gap-2" style={{ maxWidth: 540 }}>
+            <form
+              onSubmit={handleQuickSearch}
+              className="d-flex flex-wrap gap-2 mb-4"
+              style={{ maxWidth: 580 }}
+            >
               <input
                 type="search"
                 className="form-control flex-grow-1"
-                placeholder="Nhập tên hoặc thông tin sản phẩm cần tìm..."
+                placeholder="Tìm tên sản phẩm, thương hiệu, thông số..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
               <button type="submit" className="btn btn-primary px-4">
                 Tìm kiếm
               </button>
-              <Link to="/products" className="btn btn-outline-secondary">
-                Xem tất cả
+              <Link to="/compare" className="btn btn-outline-secondary">
+                ⚖ So sánh
               </Link>
             </form>
+
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <span className="text-secondary small me-1">Danh mục nhanh:</span>
+              {PRODUCT_CATEGORIES.filter((c) => c !== 'Khác').map((cat) => (
+                <Link
+                  key={cat}
+                  to={`/products?category=${encodeURIComponent(cat)}`}
+                  className="btn btn-outline-secondary btn-sm rounded-pill"
+                >
+                  {cat}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="col-lg-4">
+            <div className="row g-3">
+              <div className="col-6">
+                <div className="p-3 rounded-3 bg-body-secondary border border-secondary-subtle text-center">
+                  <div className="fs-3 fw-bold text-primary">{stats?.totalProducts ?? products.length}</div>
+                  <div className="small text-secondary">Sản phẩm</div>
+                </div>
+              </div>
+              <div className="col-6">
+                <div className="p-3 rounded-3 bg-body-secondary border border-secondary-subtle text-center">
+                  <div className="fs-3 fw-bold text-info">{stats?.totalViews ?? 0}</div>
+                  <div className="small text-secondary">Lượt tra cứu</div>
+                </div>
+              </div>
+              <div className="col-6">
+                <div className="p-3 rounded-3 bg-body-secondary border border-secondary-subtle text-center">
+                  <div className="fs-3 fw-bold text-warning">
+                    ★ {stats?.avgRating ? stats.avgRating.toFixed(1) : '5.0'}
+                  </div>
+                  <div className="small text-secondary">Điểm trung bình</div>
+                </div>
+              </div>
+              <div className="col-6">
+                <div className="p-3 rounded-3 bg-body-secondary border border-secondary-subtle text-center">
+                  <div className="fs-3 fw-bold text-success">{stats?.totalReviews ?? 0}</div>
+                  <div className="small text-secondary">Đánh giá cộng đồng</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -83,6 +188,9 @@ export default function Home() {
         <section className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h2 className="h4 fw-bold mb-0">Sản phẩm nổi bật</h2>
+            {spotlight.sponsored && (
+              <span className="badge text-bg-warning">Giới thiệu cùng đối tác</span>
+            )}
           </div>
 
           <div className="card bg-body-tertiary border-secondary-subtle overflow-hidden">
@@ -98,18 +206,51 @@ export default function Home() {
               </div>
               <div className="col-md-7">
                 <div className="card-body p-4">
-                  <h3 className="card-title fw-bold mb-2">{spotlight.name}</h3>
+                  <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span className="badge text-bg-secondary">{spotlight.category}</span>
+                    {spotlight.brand && (
+                      <span className="text-secondary small">Thương hiệu: {spotlight.brand}</span>
+                    )}
+                    <span className="text-warning small fw-semibold ms-auto">
+                      ★ {spotlight.avgRating > 0 ? spotlight.avgRating.toFixed(1) : 'Mới'} ({spotlight.reviewCount} đánh giá)
+                    </span>
+                  </div>
+
+                  <h3 className="card-title fw-bold mb-1">{spotlight.name}</h3>
+                  <div className="fs-4 fw-bold text-primary mb-2">{formatPrice(spotlight.price)}</div>
+
                   {formatDate(spotlight.createdAt) && (
                     <p className="text-secondary small mb-3">
-                      Ngày đăng: {formatDate(spotlight.createdAt)}
+                      Ngày đăng: {formatDate(spotlight.createdAt)} • 👁 {spotlight.views} lượt xem
                     </p>
                   )}
-                  <p className="card-text text-body mb-4" style={{ whiteSpace: 'pre-line' }}>
+
+                  <p className="card-text text-body mb-3" style={{ whiteSpace: 'pre-line' }}>
                     {spotlight.description || 'Xem chi tiết để biết thêm thông tin về sản phẩm này.'}
                   </p>
-                  <Link to={`/itemDetail?id=${spotlight.id}`} className="btn btn-primary">
-                    Xem thông tin chi tiết →
-                  </Link>
+
+                  {spotlightSpecs.length > 0 && (
+                    <ul className="list-unstyled small text-secondary mb-4">
+                      {spotlightSpecs.map((sp, i) => (
+                        <li key={i}>
+                          • <strong className="text-body">{sp.label}:</strong> {sp.value}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="d-flex flex-wrap gap-2">
+                    <Link to={`/itemDetail?id=${spotlight.id}`} className="btn btn-primary">
+                      Xem thông tin chi tiết →
+                    </Link>
+                    <button
+                      type="button"
+                      className={`btn ${isCompared(spotlight.id) ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                      onClick={() => toggleCompare(spotlight.id)}
+                    >
+                      {isCompared(spotlight.id) ? '✓ Đã thêm so sánh' : '⚖ So sánh sản phẩm'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -117,13 +258,48 @@ export default function Home() {
         </section>
       )}
 
-      {/* Danh sách sản phẩm mới cập nhật */}
-      {recentProducts.length > 0 && (
-        <section>
+      {/* Sản phẩm được quan tâm nhất */}
+      {trendingProducts.length > 0 && (
+        <section className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h2 className="h4 fw-bold mb-0">Sản phẩm khác</h2>
+            <div>
+              <h2 className="h4 fw-bold mb-0">Được quan tâm nhiều nhất</h2>
+              <p className="text-secondary small mb-0">Xếp hạng theo lượt tra cứu thực tế của người dùng</p>
+            </div>
             <Link to="/products" className="text-decoration-none fw-semibold small">
-              Xem danh mục đầy đủ →
+              Xem tất cả →
+            </Link>
+          </div>
+          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            {trendingProducts.map((product) => (
+              <div className="col" key={product.id}>
+                <Item
+                  id={product.id}
+                  src={product.image}
+                  name={product.name}
+                  description={product.description}
+                  createdAt={product.createdAt}
+                  category={product.category}
+                  brand={product.brand}
+                  price={product.price}
+                  sponsored={product.sponsored}
+                  views={product.views}
+                  avgRating={product.avgRating}
+                  reviewCount={product.reviewCount}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Mới cập nhật */}
+      {recentProducts.length > 0 && (
+        <section className="mb-5">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h2 className="h4 fw-bold mb-0">Mới cập nhật gần đây</h2>
+            <Link to="/products" className="text-decoration-none fw-semibold small">
+              Khám phá danh mục đầy đủ →
             </Link>
           </div>
           <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
@@ -135,12 +311,87 @@ export default function Home() {
                   name={product.name}
                   description={product.description}
                   createdAt={product.createdAt}
+                  category={product.category}
+                  brand={product.brand}
+                  price={product.price}
+                  sponsored={product.sponsored}
+                  views={product.views}
+                  avgRating={product.avgRating}
+                  reviewCount={product.reviewCount}
                 />
               </div>
             ))}
           </div>
         </section>
       )}
+
+      {/* Khối Mô hình duy trì & Bản tin giữ chân người dùng */}
+      <section className="row g-4 mb-2">
+        <div className="col-12 col-lg-7">
+          <div className="card h-100 bg-body-tertiary border-secondary-subtle">
+            <div className="card-body p-4 d-flex flex-column">
+              <span className="badge text-bg-info align-self-start mb-2">Vận hành & Duy trì bền vững</span>
+              <h3 className="h5 fw-bold mb-2">Trang web duy trì và phát triển như thế nào?</h3>
+              <p className="text-secondary small mb-3">
+                Để cung cấp thông tin sản phẩm miễn phí và liên tục cập nhật cho người dùng, hệ thống áp dụng 3 nguồn lực duy trì minh bạch:
+              </p>
+              <div className="row g-2 small mb-4">
+                <div className="col-md-4">
+                  <div className="p-2 rounded bg-body-secondary h-100">
+                    <div className="fw-semibold mb-1">1. Tiếp thị liên kết</div>
+                    <div className="text-secondary">Gắn link mua chính hãng từ đối tác, không tăng giá người mua.</div>
+                  </div>
+                </div>
+                <div className="col-md-4">
+                  <div className="p-2 rounded bg-body-secondary h-100">
+                    <div className="fw-semibold mb-1">2. Hợp tác thương hiệu</div>
+                    <div className="text-secondary">Hiển thị nhãn “Đối tác” rõ ràng, giữ đánh giá độc lập.</div>
+                  </div>
+                </div>
+                <div className="col-md-4">
+                  <div className="p-2 rounded bg-body-secondary h-100">
+                    <div className="fw-semibold mb-1">3. Cộng tác viên & Cộng đồng</div>
+                    <div className="text-secondary">Phân quyền 3 cấp (Admin/CTV) cập nhật dữ liệu và đánh giá thật.</div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-auto">
+                <Link to="/about" className="btn btn-outline-primary btn-sm">
+                  Xem chi tiết mô hình duy trì & Đăng ký hợp tác →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-lg-5">
+          <div className="card h-100 bg-body-tertiary border-secondary-subtle">
+            <div className="card-body p-4 d-flex flex-column justify-content-center">
+              <span className="badge text-bg-success align-self-start mb-2">Bản tin hàng tuần</span>
+              <h3 className="h5 fw-bold mb-2">Nhận thông báo sản phẩm mới</h3>
+              <p className="text-secondary small mb-3">
+                Để lại email để nhận tổng hợp sản phẩm nổi bật, bảng so sánh mới và bài đánh giá chi tiết mỗi tuần.
+              </p>
+              <form onSubmit={handleSubscribe} className="d-flex gap-2">
+                <input
+                  type="email"
+                  className="form-control form-control-sm"
+                  placeholder="ban@example.com"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  required
+                />
+                <button type="submit" className="btn btn-primary btn-sm text-nowrap" disabled={submittingNews}>
+                  {submittingNews ? 'Đang gửi...' : 'Đăng ký'}
+                </button>
+              </form>
+              {newsletterMsg && (
+                <div className="small text-success mt-2 fw-semibold">{newsletterMsg}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

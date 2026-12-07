@@ -6,6 +6,9 @@ import Signin from './pages/signin';
 import Signup from './pages/signup';
 import ItemDetail from './pages/itemDetail';
 import AdminDashboard from './pages/AdminDashboard';
+import Compare from './pages/compare';
+import Favorites from './pages/favorites';
+import About from './pages/about';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppContext } from './context/AppContext';
 import { callGraphQL } from './api';
@@ -18,7 +21,8 @@ import {
 } from './utils/roles';
 
 function NavBar() {
-  const { user, logout, theme, toggleTheme } = useContext(AppContext);
+  const { user, logout, theme, toggleTheme, favorites, compareIds, clearCompare } =
+    useContext(AppContext);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -69,6 +73,40 @@ function NavBar() {
                 Sản phẩm
               </Link>
             </li>
+            <li className="nav-item">
+              <Link
+                className={`nav-link text-nowrap ${location.pathname === '/compare' ? 'active fw-semibold' : ''}`}
+                to="/compare"
+              >
+                So sánh
+                {compareIds.length > 0 && (
+                  <span className="badge rounded-pill text-bg-primary ms-1">
+                    {compareIds.length}
+                  </span>
+                )}
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link
+                className={`nav-link text-nowrap ${location.pathname === '/favorites' ? 'active fw-semibold' : ''}`}
+                to="/favorites"
+              >
+                Yêu thích
+                {favorites.length > 0 && (
+                  <span className="badge rounded-pill text-bg-danger ms-1">
+                    {favorites.length}
+                  </span>
+                )}
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link
+                className={`nav-link text-nowrap ${location.pathname === '/about' ? 'active fw-semibold' : ''}`}
+                to="/about"
+              >
+                Hợp tác & Duy trì
+              </Link>
+            </li>
             {canManageProducts(user) && (
               <li className="nav-item">
                 <Link
@@ -97,7 +135,7 @@ function NavBar() {
               <>
                 <span
                   className="navbar-text text-body small text-truncate"
-                  style={{ maxWidth: 150 }}
+                  style={{ maxWidth: 130 }}
                   title={user.name}
                 >
                   {user.name}
@@ -129,8 +167,43 @@ function NavBar() {
         <Outlet />
       </main>
 
-      <footer className="border-top border-secondary-subtle py-3 text-center text-secondary small mt-auto">
-        Giới thiệu Sản phẩm © {new Date().getFullYear()}
+      {/* Thanh so sánh nhanh nổi phía dưới khi đang chọn sản phẩm */}
+      {compareIds.length > 0 && location.pathname !== '/compare' && (
+        <div className="compare-floating-bar bg-body-tertiary border border-primary rounded-pill shadow px-3 py-2 d-flex align-items-center gap-3">
+          <span className="small fw-semibold">
+            ⚖ Đang chọn <strong>{compareIds.length}/3</strong> sản phẩm để so sánh
+          </span>
+          <Link to="/compare" className="btn btn-primary btn-sm rounded-pill">
+            So sánh ngay →
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm rounded-pill py-0"
+            onClick={clearCompare}
+            title="Xóa danh sách so sánh"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      <footer className="border-top border-secondary-subtle py-4 text-secondary small mt-auto">
+        <div className="row g-3 align-items-center">
+          <div className="col-md-6 text-center text-md-start">
+            <div className="fw-semibold text-body mb-1">
+              Giới thiệu Sản phẩm © {new Date().getFullYear()}
+            </div>
+            <div>
+              Cổng thông tin tra cứu, so sánh & đánh giá sản phẩm minh bạch.
+            </div>
+          </div>
+          <div className="col-md-6 d-flex flex-wrap justify-content-center justify-content-md-end gap-3">
+            <Link to="/products" className="text-decoration-none text-secondary">Danh mục</Link>
+            <Link to="/compare" className="text-decoration-none text-secondary">So sánh</Link>
+            <Link to="/favorites" className="text-decoration-none text-secondary">Yêu thích</Link>
+            <Link to="/about" className="text-decoration-none text-secondary">Hợp tác & Duy trì</Link>
+          </div>
+        </div>
       </footer>
     </div>
   );
@@ -186,6 +259,9 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/itemDetail" element={<ItemDetail />} />
+          <Route path="/compare" element={<Compare />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/about" element={<About />} />
           <Route
             path="/admin"
             element={

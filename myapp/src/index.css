@@ -455,3 +455,20 @@ body {
   overflow: hidden;
   min-height: 2.6em;
 }
+
+.hero-banner {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(14, 165, 233, 0.04));
+}
+
+[data-bs-theme='light'] .hero-banner {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(14, 165, 233, 0.04)), #ffffff;
+}
+
+.compare-floating-bar {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1040;
+  max-width: calc(100vw - 2rem);
+}
