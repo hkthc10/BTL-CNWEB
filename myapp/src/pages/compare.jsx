@@ -76,6 +76,11 @@ export default function Compare() {
     return found ? found.value : '—';
   };
 
+  const positivePrices = comparedProducts.map((p) => Number(p.price || 0)).filter((v) => v > 0);
+  const lowestPrice = positivePrices.length >= 2 ? Math.min(...positivePrices) : null;
+  const ratings = comparedProducts.map((p) => Number(p.avgRating || 0)).filter((v) => v > 0);
+  const highestRating = ratings.length >= 2 ? Math.max(...ratings) : null;
+
   const handleQuickAdd = (e) => {
     e.preventDefault();
     if (!selectedToAdd) return;
@@ -182,7 +187,10 @@ export default function Compare() {
                   <th className="text-secondary">Giá tham khảo</th>
                   {comparedProducts.map((p) => (
                     <td key={p.id} className="fw-bold text-primary text-center">
-                      {formatPrice(p.price)}
+                      <div>{formatPrice(p.price)}</div>
+                      {lowestPrice !== null && Number(p.price) === lowestPrice && (
+                        <span className="badge text-bg-success mt-1">Giá tốt nhất</span>
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -204,7 +212,12 @@ export default function Compare() {
                   <th className="text-secondary">Đánh giá cộng đồng</th>
                   {comparedProducts.map((p) => (
                     <td key={p.id} className="text-center text-warning fw-semibold">
-                      ★ {p.avgRating > 0 ? p.avgRating.toFixed(1) : 'Chưa có'} ({p.reviewCount})
+                      <div>
+                        ★ {p.avgRating > 0 ? p.avgRating.toFixed(1) : 'Chưa có'} ({p.reviewCount})
+                      </div>
+                      {highestRating !== null && Number(p.avgRating) === highestRating && (
+                        <span className="badge text-bg-warning mt-1">Đánh giá cao nhất</span>
+                      )}
                     </td>
                   ))}
                 </tr>

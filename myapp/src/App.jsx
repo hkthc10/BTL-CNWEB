@@ -1,5 +1,5 @@
 import { BrowserRouter, HashRouter, Routes, Route, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import Home from './pages/home';
 import Products from './pages/products';
 import Signin from './pages/signin';
@@ -21,11 +21,66 @@ import {
   isAdmin,
 } from './utils/roles';
 
+function NotFound() {
+  return (
+    <div className="card bg-body-tertiary border-secondary-subtle text-center py-5 my-4">
+      <div className="card-body">
+        <div className="display-4 fw-bold text-primary mb-2">404</div>
+        <h3 className="fw-bold mb-2">Không tìm thấy trang</h3>
+        <p className="text-secondary small mb-4">
+          Đường dẫn bạn truy cập không tồn tại hoặc đã được thay đổi.
+        </p>
+        <div className="d-flex justify-content-center gap-2">
+          <Link to="/" className="btn btn-primary btn-sm">
+            ← Về trang chủ
+          </Link>
+          <Link to="/products" className="btn btn-outline-secondary btn-sm">
+            Xem danh mục sản phẩm
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ToastStack() {
+  const { toasts, dismissToast } = useContext(AppContext);
+  if (toasts.length === 0) return null;
+
+  return (
+    <div className="toast-stack" aria-live="polite" aria-atomic="true">
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          className={`alert alert-${t.type || 'info'} shadow-sm py-2 px-3 mb-2 d-flex align-items-center justify-content-between gap-2 small`}
+          role="alert"
+        >
+          <span>{t.message}</span>
+          <button
+            type="button"
+            className="btn-close btn-close-sm"
+            style={{ fontSize: '0.65rem' }}
+            onClick={() => dismissToast(t.id)}
+            aria-label="Đóng thông báo"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function NavBar() {
   const { user, logout, theme, toggleTheme, favorites, compareIds, clearCompare } =
     useContext(AppContext);
   const location = useLocation();
   const navigate = useNavigate();
+  const [showBackTop, setShowBackTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackTop(window.scrollY > 320);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -188,7 +243,20 @@ function NavBar() {
         </div>
       )}
 
+      {showBackTop && (
+        <button
+          type="button"
+          className="back-to-top-btn btn btn-outline-secondary rounded-circle shadow-sm"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          title="Lên đầu trang"
+          aria-label="Lên đầu trang"
+        >
+          ↑
+        </button>
+      )}
+
       <AIChatWidget />
+      <ToastStack />
 
       <footer className="border-top border-secondary-subtle py-4 text-secondary small mt-auto">
         <div className="row g-3 align-items-center">
@@ -213,7 +281,7 @@ function NavBar() {
 }
 
 export default function App() {
-  const { setUser } = useContext(AppContext);
+  const { setUser, showToast } = useContext(AppContext);
 
   useEffect(() => {
     const handleKeyDown = async (e) => {
@@ -222,7 +290,7 @@ export default function App() {
 
         const token = localStorage.getItem('token');
         if (!token) {
-          alert('Bạn cần đăng nhập trước!');
+          showToast('Bạn cần đăng nhập trước!', 'warning');
           return;
         }
 
@@ -240,9 +308,9 @@ export default function App() {
           `);
 
           setUser(data.bootstrapAdmin);
-          alert('Bạn đã trở thành Admin!');
+          showToast('Bạn đã trở thành Admin!', 'success');
         } catch (err) {
-          alert(err.message);
+          showToast(err.message, 'danger');
         }
       }
     };
@@ -251,7 +319,7 @@ export default function App() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [setUser]);
+  }, [setUser, showToast]);
 
   const Router = import.meta.env.BASE_URL !== '/' ? HashRouter : BrowserRouter;
 
@@ -273,6 +341,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/signin" element={<Signin />} />
         <Route path="/signup" element={<Signup />} />

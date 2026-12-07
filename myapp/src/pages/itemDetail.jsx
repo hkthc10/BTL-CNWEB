@@ -20,12 +20,14 @@ export default function ItemDetail() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get('id');
   const navigate = useNavigate();
-  const { user, isFavorite, toggleFavorite, isCompared, toggleCompare } = useContext(AppContext);
+  const { user, isFavorite, toggleFavorite, isCompared, toggleCompare, addRecentlyViewed, showToast } =
+    useContext(AppContext);
 
   const [item, setItem] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [otherProducts, setOtherProducts] = useState([]);
-  const [loading, setLoading] = useState(() => Boolean(id));
+  const [loadedId, setLoadedId] = useState(null);
+  const loading = Boolean(id) && String(loadedId) !== String(id);
 
   // Chỉnh sửa nhanh
   const [isEditing, setIsEditing] = useState(false);
@@ -66,6 +68,7 @@ export default function ItemDetail() {
     if (!id) return;
 
     let cancelled = false;
+    addRecentlyViewed(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     (async () => {
@@ -128,21 +131,22 @@ export default function ItemDetail() {
           setItem(null);
         }
         setReviews(data.reviews || []);
-        const others = (data.products || [])
-          .filter((p) => String(p.id) !== String(id))
-          .slice(0, 4);
-        setOtherProducts(others);
+        const currentCat = data.product?.category || '';
+        const allOthers = (data.products || []).filter((p) => String(p.id) !== String(id));
+        const sameCategory = allOthers.filter((p) => p.category === currentCat);
+        const diffCategory = allOthers.filter((p) => p.category !== currentCat);
+        setOtherProducts([...sameCategory, ...diffCategory].slice(0, 4));
       } catch (err) {
-        if (!cancelled) alert(err.message);
+        if (!cancelled) showToast(err.message, 'danger');
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedId(id);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, addRecentlyViewed, showToast]);
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
@@ -180,9 +184,9 @@ export default function ItemDetail() {
       );
       setItem(data.editProduct);
       setIsEditing(false);
-      alert('Đã cập nhật thông tin sản phẩm!');
+      showToast('Đã cập nhật thông tin sản phẩm!', 'success');
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'danger');
     } finally {
       setSaving(false);
     }
@@ -197,10 +201,10 @@ export default function ItemDetail() {
         `mutation DelProduct($id: ID!) { delProduct(id: $id) }`,
         { id }
       );
-      alert('Đã xóa sản phẩm!');
+      showToast('Đã xóa sản phẩm!', 'success');
       navigate('/products');
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'danger');
     }
   };
 
@@ -222,9 +226,10 @@ export default function ItemDetail() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
+      showToast('Đã sao chép đường dẫn sản phẩm!', 'success');
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      alert('Link sản phẩm: ' + window.location.href);
+      showToast('Không thể tự động chép link, hãy sao chép trên thanh địa chỉ.', 'warning');
     }
   };
 
@@ -278,8 +283,9 @@ export default function ItemDetail() {
       );
       setReviewComment('');
       if (!user) setReviewAuthor('');
+      showToast('Cảm ơn bạn đã gửi đánh giá!', 'success');
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'danger');
     } finally {
       setSubmittingReview(false);
     }
@@ -633,6 +639,48 @@ export default function ItemDetail() {
           </span>
         </div>
         <div className="card-body">
+          {/* Tổng quan phân bố 1-5 sao */}
+          {reviews.length > 0 && (
+            <div className="row g-3 align-items-center mb-4 pb-4 border-bottom border-secondary-subtle">
+              <div className="col-sm-4 text-center">
+                <div className="display-5 fw-bold text-warning lh-1">
+                  {item.avgRating > 0 ? item.avgRating.toFixed(1) : '0.0'}
+                </div>
+                <div className="text-warning my-1">
+                  {'★'.repeat(Math.round(item.avgRating || 0))}
+                  {'☆'.repeat(5 - Math.round(item.avgRating || 0))}
+                </div>
+                <div className="text-secondary small">{reviews.length} lượt đánh giá</div>
+              </div>
+              <div className="col-sm-8">
+                {[5, 4, 3, 2, 1].map((star) => {
+                  const count = reviews.filter((r) => Number(r.rating) === star).length;
+                  const pct = reviews.length ? Math.round((count / reviews.length) * 100) : 0;
+                  return (
+                    <div key={star} className="d-flex align-items-center gap-2 mb-1 small">
+                      <span className="text-nowrap text-secondary" style={{ width: 34 }}>
+                        {star} ★
+                      </span>
+                      <div className="progress flex-grow-1" style={{ height: 8 }}>
+                        <div
+                          className="progress-bar bg-warning"
+                          role="progressbar"
+                          style={{ width: `${pct}%` }}
+                          aria-valuenow={pct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        />
+                      </div>
+                      <span className="text-secondary text-end" style={{ width: 36 }}>
+                        {count}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <form onSubmit={handleAddReview} className="mb-4 pb-4 border-bottom border-secondary-subtle">
             <div className="row g-3">
               {!user && (

@@ -19,7 +19,7 @@ export default function Home() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
   const [submittingNews, setSubmittingNews] = useState(false);
-  const { isCompared, toggleCompare } = useContext(AppContext);
+  const { isCompared, toggleCompare, recentIds, showToast } = useContext(AppContext);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -82,10 +82,13 @@ export default function Home() {
         }`,
         { email: newsletterEmail.trim() }
       );
-      setNewsletterMsg(data.subscribeNewsletter || 'Đăng ký thành công!');
+      const msg = data.subscribeNewsletter || 'Đăng ký thành công!';
+      setNewsletterMsg(msg);
+      showToast(msg, 'success');
       setNewsletterEmail('');
     } catch (err) {
       setNewsletterMsg(err.message);
+      showToast(err.message, 'danger');
     } finally {
       setSubmittingNews(false);
     }
@@ -97,6 +100,10 @@ export default function Home() {
     .slice(0, 4);
   const recentProducts = products
     .filter((p) => !spotlight || String(p.id) !== String(spotlight.id))
+    .slice(0, 4);
+  const viewedProducts = recentIds
+    .map((rid) => products.find((p) => String(p.id) === String(rid)))
+    .filter(Boolean)
     .slice(0, 4);
   const spotlightSpecs = spotlight ? parseSpecs(spotlight.specs).slice(0, 3) : [];
 
@@ -304,6 +311,41 @@ export default function Home() {
           </div>
           <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
             {recentProducts.map((product) => (
+              <div className="col" key={product.id}>
+                <Item
+                  id={product.id}
+                  src={product.image}
+                  name={product.name}
+                  description={product.description}
+                  createdAt={product.createdAt}
+                  category={product.category}
+                  brand={product.brand}
+                  price={product.price}
+                  sponsored={product.sponsored}
+                  views={product.views}
+                  avgRating={product.avgRating}
+                  reviewCount={product.reviewCount}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Sản phẩm bạn vừa xem gần đây */}
+      {viewedProducts.length > 0 && (
+        <section className="mb-5">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 className="h4 fw-bold mb-0">Bạn vừa xem gần đây</h2>
+              <p className="text-secondary small mb-0">Tiếp tục tham khảo nhanh các sản phẩm vừa mở</p>
+            </div>
+            <Link to="/compare" className="text-decoration-none fw-semibold small">
+              ⚖ So sánh ngay →
+            </Link>
+          </div>
+          <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            {viewedProducts.map((product) => (
               <div className="col" key={product.id}>
                 <Item
                   id={product.id}

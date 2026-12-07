@@ -6,7 +6,9 @@ export const AppContext = createContext();
 
 const FAVORITES_KEY = 'cnweb_favorites_v1';
 const COMPARE_KEY = 'cnweb_compare_v1';
+const RECENT_KEY = 'cnweb_recent_v1';
 const MAX_COMPARE = 3;
+const MAX_RECENT = 6;
 
 function readIdList(key) {
   try {
@@ -26,6 +28,8 @@ export function AppProvider({ children }) {
 
   const [favorites, setFavorites] = useState(() => readIdList(FAVORITES_KEY));
   const [compareIds, setCompareIds] = useState(() => readIdList(COMPARE_KEY).slice(0, MAX_COMPARE));
+  const [recentIds, setRecentIds] = useState(() => readIdList(RECENT_KEY).slice(0, MAX_RECENT));
+  const [toasts, setToasts] = useState([]);
 
   const [user, setUserState] = useState(() => {
     const token = localStorage.getItem('token');
@@ -42,39 +46,83 @@ export function AppProvider({ children }) {
   });
   const [loadingUser, setLoadingUser] = useState(() => Boolean(localStorage.getItem('token')));
 
-  const toggleFavorite = useCallback((id) => {
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = useCallback((message, type = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  }, []);
+
+  const addRecentlyViewed = useCallback((id) => {
+    if (!id) return;
     const strId = String(id);
-    setFavorites((prev) => {
-      const next = prev.includes(strId) ? prev.filter((x) => x !== strId) : [...prev, strId];
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    setRecentIds((prev) => {
+      const next = [strId, ...prev.filter((x) => x !== strId)].slice(0, MAX_RECENT);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // Bỏ qua nếu bộ nhớ đầy
+      }
       return next;
     });
   }, []);
+
+  const toggleFavorite = useCallback(
+    (id) => {
+      const strId = String(id);
+      let added = false;
+      setFavorites((prev) => {
+        if (prev.includes(strId)) {
+          added = false;
+          const next = prev.filter((x) => x !== strId);
+          localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+          return next;
+        }
+        added = true;
+        const next = [...prev, strId];
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+        return next;
+      });
+      showToast(added ? 'Đã lưu vào danh sách yêu thích' : 'Đã bỏ khỏi danh sách yêu thích', added ? 'success' : 'secondary');
+    },
+    [showToast]
+  );
 
   const isFavorite = useCallback((id) => favorites.includes(String(id)), [favorites]);
 
-  const toggleCompare = useCallback((id) => {
-    const strId = String(id);
-    setCompareIds((prev) => {
-      if (prev.includes(strId)) {
-        const next = prev.filter((x) => x !== strId);
+  const toggleCompare = useCallback(
+    (id) => {
+      const strId = String(id);
+      setCompareIds((prev) => {
+        if (prev.includes(strId)) {
+          const next = prev.filter((x) => x !== strId);
+          localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
+          showToast('Đã gỡ khỏi danh sách so sánh', 'secondary');
+          return next;
+        }
+        if (prev.length >= MAX_COMPARE) {
+          showToast(`Chỉ có thể so sánh tối đa ${MAX_COMPARE} sản phẩm cùng lúc.`, 'warning');
+          return prev;
+        }
+        const next = [...prev, strId];
         localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
+        showToast(`Đã thêm vào bảng so sánh (${next.length}/${MAX_COMPARE})`, 'primary');
         return next;
-      }
-      if (prev.length >= MAX_COMPARE) {
-        alert(`Chỉ có thể so sánh tối đa ${MAX_COMPARE} sản phẩm cùng lúc.`);
-        return prev;
-      }
-      const next = [...prev, strId];
-      localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
+      });
+    },
+    [showToast]
+  );
 
   const clearCompare = useCallback(() => {
     setCompareIds([]);
     localStorage.removeItem(COMPARE_KEY);
-  }, []);
+    showToast('Đã xóa toàn bộ danh sách so sánh', 'secondary');
+  }, [showToast]);
 
   const isCompared = useCallback((id) => compareIds.includes(String(id)), [compareIds]);
 
@@ -154,7 +202,8 @@ export function AppProvider({ children }) {
     }
     localStorage.removeItem('token');
     setUser(null);
-  }, [setUser]);
+    showToast('Đã đăng xuất tài khoản', 'info');
+  }, [setUser, showToast]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -214,6 +263,11 @@ export function AppProvider({ children }) {
         toggleCompare,
         clearCompare,
         isCompared,
+        recentIds,
+        addRecentlyViewed,
+        toasts,
+        showToast,
+        dismissToast,
       }}
     >
       {children}

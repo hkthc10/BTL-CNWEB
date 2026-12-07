@@ -1,26 +1,44 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { callGraphQL } from '../api';
 import Item from '../components/item';
+import defaultImg from '../assets/DefaultImg.png';
 import { AppContext } from '../context/AppContext';
-import { PRODUCT_CATEGORIES, canManageProducts } from '../utils/roles';
+import {
+  PRODUCT_CATEGORIES,
+  canManageProducts,
+  formatImageSrc,
+  formatPrice,
+} from '../utils/roles';
 
 const ITEMS_PER_PAGE = 8;
 
+const PRICE_RANGES = [
+  { id: 'all', label: 'Tất cả mức giá', min: 0, max: Infinity },
+  { id: 'under-2m', label: 'Dưới 2 triệu', min: 0, max: 2_000_000 },
+  { id: '2m-5m', label: '2 – 5 triệu', min: 2_000_000, max: 5_000_000 },
+  { id: '5m-15m', label: '5 – 15 triệu', min: 5_000_000, max: 15_000_000 },
+  { id: 'over-15m', label: 'Trên 15 triệu', min: 15_000_000, max: Infinity },
+];
+
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState(() => searchParams.get('q') || '');
-  const [selectedCategory, setSelectedCategory] = useState(
-    () => searchParams.get('category') || 'Tất cả'
-  );
+  const search = searchParams.get('q') || '';
+  const selectedCategory = searchParams.get('category') || 'Tất cả';
+  const [selectedBrand, setSelectedBrand] = useState('Tất cả');
+  const [priceRange, setPriceRange] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
+  const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const { user } = useContext(AppContext);
+  const { user, showToast, isFavorite, toggleFavorite, isCompared, toggleCompare } =
+    useContext(AppContext);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    let cancelled = false;
+    (async () => {
       try {
         const data = await callGraphQL(`
           query {
@@ -40,16 +58,26 @@ export default function Products() {
             }
           }
         `);
-        setProducts(data.products || []);
+        if (!cancelled) setProducts(data.products || []);
       } catch (err) {
-        alert(err.message);
+        if (!cancelled) showToast(err.message, 'danger');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
+    })();
 
-    fetchProducts();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [showToast]);
+
+  const brands = useMemo(() => {
+    const set = new Set();
+    products.forEach((p) => {
+      if (p.brand && p.brand.trim()) set.add(p.brand.trim());
+    });
+    return ['Tất cả', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'))];
+  }, [products]);
 
   const syncParams = (nextQ, nextCategory) => {
     const params = {};
@@ -60,10 +88,22 @@ export default function Products() {
 
   const filteredAndSorted = useMemo(() => {
     const keyword = search.trim().toLowerCase();
+    const activePrice = PRICE_RANGES.find((r) => r.id === priceRange) || PRICE_RANGES[0];
     let list = [...products];
 
     if (selectedCategory !== 'Tất cả') {
       list = list.filter((p) => (p.category || 'Khác') === selectedCategory);
+    }
+
+    if (selectedBrand !== 'Tất cả') {
+      list = list.filter((p) => (p.brand || '') === selectedBrand);
+    }
+
+    if (activePrice.id !== 'all') {
+      list = list.filter((p) => {
+        const pr = Number(p.price || 0);
+        return pr >= activePrice.min && pr <= activePrice.max;
+      });
     }
 
     if (keyword) {
@@ -90,7 +130,7 @@ export default function Products() {
       list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'));
     }
     return list;
-  }, [products, search, selectedCategory, sortBy]);
+  }, [products, search, selectedCategory, selectedBrand, priceRange, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -98,15 +138,21 @@ export default function Products() {
   const paginatedProducts = filteredAndSorted.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const handleSearchChange = (value) => {
-    setSearch(value);
     setCurrentPage(1);
     syncParams(value, selectedCategory);
   };
 
   const handleCategoryChange = (cat) => {
-    setSelectedCategory(cat);
     setCurrentPage(1);
     syncParams(search, cat);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedBrand('Tất cả');
+    setPriceRange('all');
+    setSortBy('newest');
+    setCurrentPage(1);
+    setSearchParams({}, { replace: true });
   };
 
   const handlePageChange = (page) => {
@@ -114,6 +160,12 @@ export default function Products() {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const hasActiveFilter =
+    Boolean(search.trim()) ||
+    selectedCategory !== 'Tất cả' ||
+    selectedBrand !== 'Tất cả' ||
+    priceRange !== 'all';
 
   const allCategories = ['Tất cả', ...PRODUCT_CATEGORIES];
 
@@ -129,11 +181,41 @@ export default function Products() {
           <input
             type="search"
             className="form-control form-control-sm"
-            style={{ minWidth: 230 }}
+            style={{ minWidth: 210 }}
             placeholder="Tìm tên, thương hiệu, mô tả..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
           />
+          <select
+            className="form-select form-select-sm w-auto"
+            value={priceRange}
+            onChange={(e) => {
+              setPriceRange(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Lọc theo khoảng giá"
+          >
+            {PRICE_RANGES.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="form-select form-select-sm w-auto"
+            value={selectedBrand}
+            onChange={(e) => {
+              setSelectedBrand(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Lọc theo thương hiệu"
+          >
+            {brands.map((b) => (
+              <option key={b} value={b}>
+                {b === 'Tất cả' ? 'Tất cả thương hiệu' : b}
+              </option>
+            ))}
+          </select>
           <select
             className="form-select form-select-sm w-auto"
             value={sortBy}
@@ -150,6 +232,26 @@ export default function Products() {
             <option value="price-desc">Giá cao → thấp</option>
             <option value="name-asc">Tên A → Z</option>
           </select>
+
+          <div className="btn-group btn-group-sm" role="group" aria-label="Chế độ hiển thị">
+            <button
+              type="button"
+              className={`btn ${viewMode === 'grid' ? 'btn-primary' : 'btn-outline-secondary'}`}
+              onClick={() => setViewMode('grid')}
+              title="Xem dạng lưới"
+            >
+              ▦
+            </button>
+            <button
+              type="button"
+              className={`btn ${viewMode === 'list' ? 'btn-primary' : 'btn-outline-secondary'}`}
+              onClick={() => setViewMode('list')}
+              title="Xem dạng danh sách"
+            >
+              ☰
+            </button>
+          </div>
+
           {canManageProducts(user) && (
             <Link to="/admin" className="btn btn-primary btn-sm text-nowrap">
               + Thêm sản phẩm
@@ -159,7 +261,7 @@ export default function Products() {
       </div>
 
       {/* Bộ lọc danh mục dạng chip */}
-      <div className="d-flex flex-wrap gap-2 mb-4">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
         {allCategories.map((cat) => (
           <button
             key={cat}
@@ -172,6 +274,15 @@ export default function Products() {
             {cat}
           </button>
         ))}
+        {hasActiveFilter && (
+          <button
+            type="button"
+            className="btn btn-link btn-sm text-decoration-none text-danger ms-auto"
+            onClick={handleResetFilters}
+          >
+            ✕ Xóa bộ lọc
+          </button>
+        )}
       </div>
 
       {loading ? (
@@ -184,16 +295,12 @@ export default function Products() {
           <div className="card-body">
             <h5 className="mb-2">Không tìm thấy sản phẩm phù hợp</h5>
             <p className="text-secondary small mb-3">
-              Hãy thử chọn danh mục khác hoặc xóa từ khóa tìm kiếm.
+              Hãy thử nới lỏng khoảng giá, đổi thương hiệu hoặc xóa từ khóa tìm kiếm.
             </p>
             <button
               type="button"
               className="btn btn-outline-primary btn-sm"
-              onClick={() => {
-                setSearch('');
-                setSelectedCategory('Tất cả');
-                setSearchParams({}, { replace: true });
-              }}
+              onClick={handleResetFilters}
             >
               Xem tất cả sản phẩm
             </button>
@@ -201,26 +308,95 @@ export default function Products() {
         </div>
       ) : (
         <>
-          <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-            {paginatedProducts.map((product) => (
-              <div className="col" key={product.id}>
-                <Item
-                  id={product.id}
-                  src={product.image}
-                  name={product.name}
-                  description={product.description}
-                  createdAt={product.createdAt}
-                  category={product.category}
-                  brand={product.brand}
-                  price={product.price}
-                  sponsored={product.sponsored}
-                  views={product.views}
-                  avgRating={product.avgRating}
-                  reviewCount={product.reviewCount}
-                />
-              </div>
-            ))}
-          </div>
+          {viewMode === 'grid' ? (
+            <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+              {paginatedProducts.map((product) => (
+                <div className="col" key={product.id}>
+                  <Item
+                    id={product.id}
+                    src={product.image}
+                    name={product.name}
+                    description={product.description}
+                    createdAt={product.createdAt}
+                    category={product.category}
+                    brand={product.brand}
+                    price={product.price}
+                    sponsored={product.sponsored}
+                    views={product.views}
+                    avgRating={product.avgRating}
+                    reviewCount={product.reviewCount}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="d-flex flex-column gap-3">
+              {paginatedProducts.map((p) => {
+                const fav = isFavorite(p.id);
+                const cmp = isCompared(p.id);
+                return (
+                  <div
+                    key={p.id}
+                    className="card bg-body-tertiary border-secondary-subtle overflow-hidden product-card"
+                    onClick={() => navigate(`/itemDetail?id=${p.id}`)}
+                  >
+                    <div className="row g-0 align-items-center">
+                      <div className="col-sm-4 col-md-3">
+                        <div className="ratio ratio-4x3 bg-body-secondary">
+                          <img
+                            src={formatImageSrc(p.image) || defaultImg}
+                            alt={p.name}
+                            className="w-100 h-100 object-fit-cover"
+                            loading="lazy"
+                          />
+                        </div>
+                      </div>
+                      <div className="col-sm-8 col-md-9">
+                        <div className="card-body">
+                          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span className="badge text-bg-secondary">{p.category}</span>
+                            {p.brand && <span className="text-secondary small">{p.brand}</span>}
+                            {p.sponsored && <span className="badge text-bg-warning">Đối tác</span>}
+                            <span className="text-warning small fw-semibold ms-auto">
+                              ★ {p.avgRating > 0 ? p.avgRating.toFixed(1) : 'Mới'} ({p.reviewCount}) • 👁 {p.views}
+                            </span>
+                          </div>
+                          <h5 className="fw-bold mb-1">{p.name}</h5>
+                          <div className="fw-bold text-primary mb-2">{formatPrice(p.price)}</div>
+                          <p className="text-secondary small mb-3 text-clamp-2">
+                            {p.description || 'Chưa có mô tả cho sản phẩm này.'}
+                          </p>
+                          <div className="d-flex flex-wrap gap-2">
+                            <span className="btn btn-primary btn-sm">Xem chi tiết →</span>
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${fav ? 'btn-danger' : 'btn-outline-danger'}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFavorite(p.id);
+                              }}
+                            >
+                              {fav ? '♥ Đã lưu' : '♡ Lưu'}
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${cmp ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleCompare(p.id);
+                              }}
+                            >
+                              {cmp ? '✓ Đang so sánh' : '⚖ So sánh'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {totalPages > 1 && (
             <nav aria-label="Phân trang sản phẩm" className="mt-4">

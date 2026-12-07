@@ -40,7 +40,7 @@ export default function AIChatWidget() {
   const listRef = useRef(null);
 
   useEffect(() => {
-    if (!open || products.length > 0) return;
+    if (!open) return;
     let cancelled = false;
     (async () => {
       try {
@@ -59,7 +59,7 @@ export default function AIChatWidget() {
     return () => {
       cancelled = true;
     };
-  }, [open, products.length]);
+  }, [open]);
 
   useEffect(() => {
     if (listRef.current) {

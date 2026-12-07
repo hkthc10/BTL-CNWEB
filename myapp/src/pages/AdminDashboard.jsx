@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { callGraphQL } from '../api';
+import { callGraphQL, IS_DEMO_MODE } from '../api';
 import { AppContext } from '../context/AppContext';
 import defaultImg from '../assets/DefaultImg.png';
 import { generateProductDraftWithAI } from '../utils/aiAdvisor';
@@ -19,9 +19,10 @@ import {
 const ADMIN_PRODUCTS_PER_PAGE = 6;
 
 export default function AdminDashboard() {
-  const { user } = useContext(AppContext);
+  const { user, showToast } = useContext(AppContext);
   const isUserAdmin = canManageUsers(user);
   const allowDeleteProduct = canDeleteProduct(user);
+  const fileInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('products');
 
@@ -254,6 +255,7 @@ export default function AdminDashboard() {
     setProductSponsored(false);
     setProductImageBase64(null);
     setImagePreview('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleImageFileChange = (e) => {
@@ -261,10 +263,27 @@ export default function AdminDashboard() {
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = () => {
-      const result = String(reader.result || '');
-      setImagePreview(result);
-      const rawBase64 = result.includes(',') ? result.split(',')[1] : result;
-      setProductImageBase64(rawBase64);
+      const dataUrl = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setImagePreview(compressed);
+        const rawBase64 = compressed.includes(',') ? compressed.split(',')[1] : compressed;
+        setProductImageBase64(rawBase64);
+      };
+      img.onerror = () => {
+        setImagePreview(dataUrl);
+        const rawBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        setProductImageBase64(rawBase64);
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -337,7 +356,7 @@ export default function AdminDashboard() {
           }`,
           { id: editingId, ...vars }
         );
-        alert('Cập nhật sản phẩm thành công!');
+        showToast('Cập nhật sản phẩm thành công!', 'success');
       } else {
         await callGraphQL(
           `mutation AddProduct(
@@ -353,12 +372,12 @@ export default function AdminDashboard() {
           }`,
           vars
         );
-        alert('Thêm sản phẩm thành công!');
+        showToast('Thêm sản phẩm thành công!', 'success');
       }
       resetProductForm();
       fetchProducts();
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'danger');
     } finally {
       setSavingProduct(false);
     }
@@ -390,10 +409,10 @@ export default function AdminDashboard() {
         }`,
         { identify: { email: targetUser.email }, rank: newRank }
       );
-      alert(`Đã cập nhật quyền cho ${targetUser.name}`);
+      showToast(`Đã cập nhật quyền cho ${targetUser.name}`, 'success');
       fetchUsers();
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'danger');
     }
   };
 
@@ -453,6 +472,20 @@ export default function AdminDashboard() {
     a.download = `backup-sanpham-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast('Đã tải xuống tệp sao lưu JSON!', 'success');
+  };
+
+  const handleResetDemoData = () => {
+    if (!window.confirm('Khôi phục toàn bộ dữ liệu mẫu ban đầu của chế độ Demo?')) return;
+    [
+      'cnweb_demo_products_v2',
+      'cnweb_demo_reviews_v2',
+      'cnweb_demo_inquiries_v2',
+      'cnweb_demo_subscribers_v2',
+    ].forEach((k) => localStorage.removeItem(k));
+    showToast('Đã khôi phục dữ liệu mẫu!', 'info');
+    fetchProducts();
+    if (activeTab === 'partners') fetchPartners();
   };
 
   const totalProductPages = Math.max(1, Math.ceil(products.length / ADMIN_PRODUCTS_PER_PAGE));
@@ -469,9 +502,20 @@ export default function AdminDashboard() {
           </h2>
           <span className={getRoleBadgeClass(user?.rank)}>{getRoleLabel(user?.rank)}</span>
         </div>
-        <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleExportBackup}>
-          ⬇ Sao lưu dữ liệu (JSON)
-        </button>
+        <div className="d-flex flex-wrap gap-2">
+          {IS_DEMO_MODE && isUserAdmin && (
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm"
+              onClick={handleResetDemoData}
+            >
+              ↻ Khôi phục dữ liệu mẫu
+            </button>
+          )}
+          <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleExportBackup}>
+            ⬇ Sao lưu dữ liệu (JSON)
+          </button>
+        </div>
       </div>
 
       {/* Thống kê duy trì & hiệu quả trang web */}
@@ -676,6 +720,7 @@ export default function AdminDashboard() {
                   <div className="mb-3">
                     <label className="form-label small">Hình ảnh</label>
                     <input
+                      ref={fileInputRef}
                       type="file"
                       accept="image/*"
                       className="form-control form-control-sm"
