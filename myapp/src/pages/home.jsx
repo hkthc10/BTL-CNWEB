@@ -105,6 +105,18 @@ export default function Home() {
     .map((rid) => products.find((p) => String(p.id) === String(rid)))
     .filter(Boolean)
     .slice(0, 4);
+
+  const brandSummary = Object.values(
+    products.reduce((acc, p) => {
+      const b = (p.brand || '').trim();
+      if (!b) return acc;
+      if (!acc[b]) acc[b] = { name: b, count: 0, views: 0 };
+      acc[b].count += 1;
+      acc[b].views += Number(p.views || 0);
+      return acc;
+    }, {})
+  ).sort((a, b) => b.views - a.views);
+
   const spotlightSpecs = spotlight ? parseSpecs(spotlight.specs).slice(0, 3) : [];
 
   return (
@@ -326,6 +338,39 @@ export default function Home() {
                   avgRating={product.avgRating}
                   reviewCount={product.reviewCount}
                 />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Thương hiệu nổi bật */}
+      {brandSummary.length > 0 && (
+        <section className="mb-5">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 className="h4 fw-bold mb-0">Thương hiệu nổi bật</h2>
+              <p className="text-secondary small mb-0">
+                Chọn nhanh thương hiệu để xem toàn bộ sản phẩm cùng hãng
+              </p>
+            </div>
+            <Link to="/rankings" className="text-decoration-none fw-semibold small">
+              🏆 Xem bảng xếp hạng →
+            </Link>
+          </div>
+          <div className="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-3">
+            {brandSummary.map((b) => (
+              <div className="col" key={b.name}>
+                <Link
+                  to={`/products?brand=${encodeURIComponent(b.name)}`}
+                  className="card h-100 bg-body-tertiary border-secondary-subtle text-decoration-none product-card p-3 text-center"
+                >
+                  <div className="fw-bold text-body mb-1">{b.name}</div>
+                  <div className="small text-primary fw-semibold">{b.count} sản phẩm</div>
+                  <div className="text-secondary" style={{ fontSize: '0.75rem' }}>
+                    👁 {b.views} lượt xem
+                  </div>
+                </Link>
               </div>
             ))}
           </div>

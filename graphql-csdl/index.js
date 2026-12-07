@@ -281,6 +281,7 @@ const typeDefs = `#graphql
     products: [Product!]!
     product(id: ID!): Product
     reviews(productId: ID!): [Review!]!
+    allReviews: [Review!]!
     users: [User!]!
     user(name: String, email: String): User
     inquiries: [Inquiry!]!
@@ -358,6 +359,16 @@ const resolvers = {
            FROM DANH_GIA WHERE SanPhamID = ? ORDER BY NgayTao DESC, ID DESC`
         )
         .all(Number(productId));
+    },
+
+    allReviews: () => {
+      return db
+        .prepare(
+          `SELECT ID AS id, SanPhamID AS productId, NguoiDanhGia AS authorName,
+                  SoSao AS rating, NoiDung AS comment, NgayTao AS createdAt
+           FROM DANH_GIA ORDER BY NgayTao DESC, ID DESC`
+        )
+        .all();
     },
 
     users: (_, __, ctx) => {

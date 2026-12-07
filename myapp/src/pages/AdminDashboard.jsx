@@ -478,15 +478,29 @@ export default function AdminDashboard() {
   const handleResetDemoData = () => {
     if (!window.confirm('Khôi phục toàn bộ dữ liệu mẫu ban đầu của chế độ Demo?')) return;
     [
-      'cnweb_demo_products_v2',
-      'cnweb_demo_reviews_v2',
-      'cnweb_demo_inquiries_v2',
-      'cnweb_demo_subscribers_v2',
+      'cnweb_demo_products_v3',
+      'cnweb_demo_users_v3',
+      'cnweb_demo_reviews_v3',
+      'cnweb_demo_inquiries_v3',
+      'cnweb_demo_subscribers_v3',
     ].forEach((k) => localStorage.removeItem(k));
-    showToast('Đã khôi phục dữ liệu mẫu!', 'info');
+    showToast('Đã khôi phục dữ liệu mẫu (16 SP, 10 người dùng)!', 'info');
     fetchProducts();
+    if (activeTab === 'users') fetchUsers();
     if (activeTab === 'partners') fetchPartners();
   };
+
+  const categoryBreakdown = Object.values(
+    products.reduce((acc, p) => {
+      const cat = p.category || 'Khác';
+      if (!acc[cat]) acc[cat] = { name: cat, count: 0, views: 0, clicks: 0 };
+      acc[cat].count += 1;
+      acc[cat].views += Number(p.views || 0);
+      acc[cat].clicks += Number(p.clicks || 0);
+      return acc;
+    }, {})
+  ).sort((a, b) => b.views - a.views);
+  const maxAdminCatViews = Math.max(1, ...categoryBreakdown.map((c) => c.views));
 
   const totalProductPages = Math.max(1, Math.ceil(products.length / ADMIN_PRODUCTS_PER_PAGE));
   const safeProductPage = Math.min(productPage, totalProductPages);
@@ -555,6 +569,38 @@ export default function AdminDashboard() {
             <div className="card bg-body-tertiary border-secondary-subtle text-center p-3 h-100">
               <div className="fs-4 fw-bold">{stats.totalSubscribers}</div>
               <div className="small text-secondary">Đăng ký bản tin</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Biểu đồ phân bố danh mục */}
+      {categoryBreakdown.length > 0 && (
+        <div className="card bg-body-tertiary border-secondary-subtle mb-4">
+          <div className="card-header fw-semibold small d-flex justify-content-between align-items-center">
+            <span>📊 Phân bố lượt xem & click đối tác theo Danh mục</span>
+            <Link to="/rankings" className="text-decoration-none">Xem bảng xếp hạng →</Link>
+          </div>
+          <div className="card-body py-3">
+            <div className="row g-3">
+              {categoryBreakdown.map((c) => (
+                <div className="col-md-6 col-lg-4" key={c.name}>
+                  <div className="d-flex justify-content-between small mb-1">
+                    <span className="fw-semibold">
+                      {c.name} ({c.count} SP)
+                    </span>
+                    <span className="text-secondary">
+                      👁 {c.views} • ↗ {c.clicks}
+                    </span>
+                  </div>
+                  <div className="progress" style={{ height: 7 }}>
+                    <div
+                      className="progress-bar bg-primary"
+                      style={{ width: `${Math.round((c.views / maxAdminCatViews) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

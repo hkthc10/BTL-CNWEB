@@ -9,6 +9,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import Compare from './pages/compare';
 import Favorites from './pages/favorites';
 import About from './pages/about';
+import Rankings from './pages/rankings';
+import Profile from './pages/profile';
 import AIChatWidget from './components/AIChatWidget';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppContext } from './context/AppContext';
@@ -131,6 +133,14 @@ function NavBar() {
             </li>
             <li className="nav-item">
               <Link
+                className={`nav-link text-nowrap ${location.pathname === '/rankings' ? 'active fw-semibold' : ''}`}
+                to="/rankings"
+              >
+                Xếp hạng
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link
                 className={`nav-link text-nowrap ${location.pathname === '/compare' ? 'active fw-semibold' : ''}`}
                 to="/compare"
               >
@@ -189,13 +199,14 @@ function NavBar() {
 
             {user ? (
               <>
-                <span
-                  className="navbar-text text-body small text-truncate"
+                <Link
+                  to="/profile"
+                  className="navbar-text text-body small text-truncate text-decoration-none fw-semibold"
                   style={{ maxWidth: 130 }}
-                  title={user.name}
+                  title={`Xem hồ sơ của ${user.name}`}
                 >
                   {user.name}
-                </span>
+                </Link>
                 {canManageProducts(user) && (
                   <span className={getRoleBadgeClass(user.rank)}>
                     {getRoleLabel(user.rank)}
@@ -270,6 +281,7 @@ function NavBar() {
           </div>
           <div className="col-md-6 d-flex flex-wrap justify-content-center justify-content-md-end gap-3">
             <Link to="/products" className="text-decoration-none text-secondary">Danh mục</Link>
+            <Link to="/rankings" className="text-decoration-none text-secondary">Xếp hạng</Link>
             <Link to="/compare" className="text-decoration-none text-secondary">So sánh</Link>
             <Link to="/favorites" className="text-decoration-none text-secondary">Yêu thích</Link>
             <Link to="/about" className="text-decoration-none text-secondary">Hợp tác & Duy trì</Link>
@@ -330,6 +342,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/itemDetail" element={<ItemDetail />} />
+          <Route path="/rankings" element={<Rankings />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/about" element={<About />} />

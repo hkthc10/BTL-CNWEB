@@ -1,10 +1,10 @@
 import { ROLES, getRoleLabel } from './utils/roles';
 
-const PRODUCTS_KEY = 'cnweb_demo_products_v2';
-const USERS_KEY = 'cnweb_demo_users_v2';
-const REVIEWS_KEY = 'cnweb_demo_reviews_v2';
-const INQUIRIES_KEY = 'cnweb_demo_inquiries_v2';
-const SUBSCRIBERS_KEY = 'cnweb_demo_subscribers_v2';
+const PRODUCTS_KEY = 'cnweb_demo_products_v3';
+const USERS_KEY = 'cnweb_demo_users_v3';
+const REVIEWS_KEY = 'cnweb_demo_reviews_v3';
+const INQUIRIES_KEY = 'cnweb_demo_inquiries_v3';
+const SUBSCRIBERS_KEY = 'cnweb_demo_subscribers_v3';
 
 function createProductSvg(title, subtitle, tag, color1, color2) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
@@ -18,10 +18,10 @@ function createProductSvg(title, subtitle, tag, color1, color2) {
     <circle cx="670" cy="110" r="145" fill="rgba(255,255,255,0.09)"/>
     <circle cx="120" cy="510" r="175" fill="rgba(255,255,255,0.06)"/>
     <rect x="65" y="65" width="670" height="470" rx="28" fill="rgba(15,23,42,0.24)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-    <rect x="300" y="165" width="200" height="38" rx="19" fill="rgba(255,255,255,0.16)"/>
+    <rect x="290" y="165" width="220" height="38" rx="19" fill="rgba(255,255,255,0.16)"/>
     <text x="400" y="190" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="600">${tag}</text>
-    <text x="400" y="290" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="700">${title}</text>
-    <text x="400" y="345" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21">${subtitle}</text>
+    <text x="400" y="290" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="38" font-weight="700">${title}</text>
+    <text x="400" y="345" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20">${subtitle}</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -40,8 +40,8 @@ const DEFAULT_PRODUCTS = [
       'Màn hình: 14 inch OLED 2.8K, 120Hz, 100% DCI-P3\nVi xử lý: Intel Core Ultra 7\nRAM / SSD: 16GB LPDDR5X / 512GB NVMe\nTrọng lượng: 1.2 kg\nThời lượng pin: 16 giờ (sạc nhanh USB-C 65W)',
     buyUrl: 'https://www.google.com/search?q=Laptop+UltraBook+Pro+14',
     sponsored: true,
-    views: 428,
-    clicks: 64,
+    views: 542,
+    clicks: 78,
     createdAt: '2026-12-06T10:30:00.000Z',
   },
   {
@@ -57,8 +57,8 @@ const DEFAULT_PRODUCTS = [
       'Chống ồn: ANC thích ứng -45dB\nDriver: 40mm Hi-Res Audio\nKết nối: Bluetooth 5.4 + Jack 3.5mm\nThời lượng pin: 40 giờ (bật ANC)\nTrọng lượng: 248g',
     buyUrl: 'https://www.google.com/search?q=Tai+nghe+Chong+On+Studio+ANC',
     sponsored: false,
-    views: 315,
-    clicks: 41,
+    views: 418,
+    clicks: 52,
     createdAt: '2026-12-05T14:15:00.000Z',
   },
   {
@@ -74,8 +74,8 @@ const DEFAULT_PRODUCTS = [
       'Layout: 75% (82 phím + núm xoay âm lượng)\nKết nối: 3 chế độ (Bluetooth / 2.4GHz / USB-C)\nSwitch: Linear Hot-swap 5 pin\nKeycap: PBT Double-shot\nPin: 4000mAh',
     buyUrl: 'https://www.google.com/search?q=Ban+phim+co+khong+day+K75',
     sponsored: false,
-    views: 289,
-    clicks: 33,
+    views: 365,
+    clicks: 44,
     createdAt: '2026-12-04T09:00:00.000Z',
   },
   {
@@ -91,8 +91,8 @@ const DEFAULT_PRODUCTS = [
       'Kích thước: 27 inch tấm nền IPS\nĐộ phân giải: 4K UHD (3840 x 2160)\nĐộ phủ màu: 99% sRGB, 95% DCI-P3, Delta E < 2\nCổng kết nối: USB-C 90W, HDMI 2.1, DisplayPort\nChân đế: Công thái học xoay dọc 90°',
     buyUrl: 'https://www.google.com/search?q=Man+hinh+Do+Hoa+27+4K+IPS',
     sponsored: true,
-    views: 264,
-    clicks: 29,
+    views: 334,
+    clicks: 39,
     createdAt: '2026-12-03T16:45:00.000Z',
   },
   {
@@ -108,8 +108,8 @@ const DEFAULT_PRODUCTS = [
       'Cảm biến: Quang học 26.000 DPI\nTrọng lượng: 62g\nKết nối: 2.4GHz + Bluetooth (3 thiết bị)\nPin: 70 ngày (sạc USB-C)\nNút bấm: Silent switch 80 triệu lần nhấn',
     buyUrl: 'https://www.google.com/search?q=Chuot+cong+thai+hoc+Ergo+Air',
     sponsored: false,
-    views: 198,
-    clicks: 18,
+    views: 254,
+    clicks: 28,
     createdAt: '2026-12-02T11:20:00.000Z',
   },
   {
@@ -125,45 +125,218 @@ const DEFAULT_PRODUCTS = [
       'Màn hình: 1.43 inch AMOLED Always-On\nĐịnh vị: GPS băng tần kép độc lập\nKháng nước: 5ATM (bơi lội)\nCảm biến: Nhịp tim, SpO2, Giấc ngủ, Stress\nPin: 14 ngày sử dụng tiêu chuẩn',
     buyUrl: 'https://www.google.com/search?q=Dong+ho+thong+minh+FitWatch+S3',
     sponsored: false,
-    views: 241,
-    clicks: 25,
+    views: 298,
+    clicks: 31,
     createdAt: '2026-12-01T08:10:00.000Z',
+  },
+  {
+    id: '7',
+    name: 'Điện thoại NovaPhone 16 Pro',
+    image: createProductSvg('NovaPhone 16 Pro', 'Camera 200MP • Sạc 100W • 5G', 'ĐIỆN THOẠI', '#4338ca', '#1e1b4b'),
+    description:
+      'Flagship khung viền Titan siêu bền, cụm 3 camera chuyên nghiệp hỗ trợ quay 4K 120fps, màn hình LTPO AMOLED 120Hz siêu sáng 3000 nits.',
+    category: 'Điện thoại',
+    brand: 'NovaTech',
+    price: 24490000,
+    specs:
+      'Màn hình: 6.7 inch LTPO AMOLED 120Hz\nCamera: Chính 200MP OIS + Tele 5x + Góc rộng\nBộ nhớ: 12GB RAM / 256GB UFS 4.0\nPin & Sạc: 5200mAh • Sạc nhanh 100W\nKháng nước: IP68',
+    buyUrl: 'https://www.google.com/search?q=NovaPhone+16+Pro',
+    sponsored: true,
+    views: 492,
+    clicks: 71,
+    createdAt: '2026-12-06T08:00:00.000Z',
+  },
+  {
+    id: '8',
+    name: 'Laptop Gaming Titan X16',
+    image: createProductSvg('Titan X16', 'RTX 4070 • 16" QHD 240Hz', 'LAPTOP', '#991b1b', '#1c1917'),
+    description:
+      'Cỗ máy chiến game và dựng phim 3D mạnh mẽ với hệ thống tản nhiệt buồng hơi kép, card đồ họa rời RTX 4070 và màn hình QHD+ tần số quét 240Hz.',
+    category: 'Laptop',
+    brand: 'NovaTech',
+    price: 38990000,
+    specs:
+      'Màn hình: 16 inch QHD+ 240Hz, 100% DCI-P3\nGPU: NVIDIA GeForce RTX 4070 8GB\nRAM / SSD: 32GB DDR5 / 1TB NVMe Gen4\nTản nhiệt: Buồng hơi kép + 2 quạt kim loại\nTrọng lượng: 2.2 kg',
+    buyUrl: 'https://www.google.com/search?q=Laptop+Gaming+Titan+X16',
+    sponsored: false,
+    views: 387,
+    clicks: 49,
+    createdAt: '2026-12-05T20:10:00.000Z',
+  },
+  {
+    id: '9',
+    name: 'Laptop Văn Phòng AirLite 13',
+    image: createProductSvg('AirLite 13', 'Siêu mỏng 980g • Pin 18 giờ', 'LAPTOP', '#0284c7', '#0c4a6e'),
+    description:
+      'Trọng lượng dưới 1kg dễ dàng bỏ gọn vào túi xách, vận hành êm ái không tiếng ồn, bàn phím hành trình sâu tối ưu cho soạn thảo văn bản và học tập.',
+    category: 'Laptop',
+    brand: 'AeroBook',
+    price: 16490000,
+    specs:
+      'Màn hình: 13.3 inch Full HD+ IPS chống chói\nVi xử lý: Core i5 / Ryzen 5 tiết kiệm điện\nRAM / SSD: 16GB / 512GB SSD\nTrọng lượng: 980g\nPin: 18 giờ làm việc văn phòng',
+    buyUrl: 'https://www.google.com/search?q=Laptop+AirLite+13',
+    sponsored: false,
+    views: 276,
+    clicks: 30,
+    createdAt: '2026-11-30T15:00:00.000Z',
+  },
+  {
+    id: '10',
+    name: 'Điện thoại PixelView S9',
+    image: createProductSvg('PixelView S9', 'Chụp đêm AI • Màn 120Hz', 'ĐIỆN THOẠI', '#0d9488', '#134e4a'),
+    description:
+      'Nổi bật với thuật toán xử lý ảnh AI chân thực trong điều kiện thiếu sáng, giao diện thuần mượt mà và cam kết cập nhật phần mềm 5 năm.',
+    category: 'Điện thoại',
+    brand: 'VisionPro',
+    price: 13990000,
+    specs:
+      'Màn hình: 6.4 inch OLED 120Hz HDR10+\nCamera: 50MP AI Night Vision + 12MP Ultrawide\nBộ nhớ: 8GB RAM / 256GB\nPin: 4800mAh • Sạc nhanh không dây\nHỗ trợ: 5G, Wi-Fi 7, eSIM',
+    buyUrl: 'https://www.google.com/search?q=Dien+thoai+PixelView+S9',
+    sponsored: false,
+    views: 312,
+    clicks: 37,
+    createdAt: '2026-12-04T17:30:00.000Z',
+  },
+  {
+    id: '11',
+    name: 'Điện thoại Compact Z5 5G',
+    image: createProductSvg('Compact Z5 5G', 'Nhỏ gọn 6.1" • Giá dễ tiếp cận', 'ĐIỆN THOẠI', '#6d28d9', '#2e1065'),
+    description:
+      'Lựa chọn tầm trung nhỏ gọn dễ cầm một tay, hỗ trợ 5G tốc độ cao, pin bền bỉ trọn ngày và màn hình AMOLED 120Hz sắc nét.',
+    category: 'Điện thoại',
+    brand: 'AeroBook',
+    price: 7990000,
+    specs:
+      'Màn hình: 6.1 inch AMOLED 120Hz\nCamera: 64MP OIS + Selfie 32MP\nBộ nhớ: 8GB RAM / 128GB\nPin: 5000mAh • Sạc nhanh 45W\nTrọng lượng: 168g',
+    buyUrl: 'https://www.google.com/search?q=Dien+thoai+Compact+Z5+5G',
+    sponsored: false,
+    views: 229,
+    clicks: 24,
+    createdAt: '2026-11-29T10:15:00.000Z',
+  },
+  {
+    id: '12',
+    name: 'Tai nghe True Wireless AirBuds Pro',
+    image: createProductSvg('AirBuds Pro', 'Nhỏ gọn • ANC • Kháng nước IPX5', 'ÂM THANH', '#9333ea', '#3b0764'),
+    description:
+      'Tai nghe không dây nhét tai chống ồn chủ động, 6 micro lọc gió đàm thoại rõ ràng, kết nối đa điểm đồng thời laptop và điện thoại.',
+    category: 'Âm thanh',
+    brand: 'SoundCore',
+    price: 2190000,
+    specs:
+      'Chống ồn: Hybrid ANC + Xuyên âm\nThời lượng pin: 8 giờ (32 giờ kèm hộp sạc)\nKháng nước: IPX5 (tập thể thao)\nKết nối: Bluetooth 5.3 Multipoint\nSạc: USB-C + Sạc không dây Qi',
+    buyUrl: 'https://www.google.com/search?q=Tai+nghe+AirBuds+Pro',
+    sponsored: false,
+    views: 344,
+    clicks: 46,
+    createdAt: '2026-12-03T11:00:00.000Z',
+  },
+  {
+    id: '13',
+    name: 'Loa Bluetooth BoomBox Mini',
+    image: createProductSvg('BoomBox Mini', 'Công suất 30W • Chống nước IP67', 'ÂM THANH', '#c2410c', '#431407'),
+    description:
+      'Loa di động âm trầm mạnh mẽ công suất 30W, thiết kế chống nước chống bụi IP67 lý tưởng cho dã ngoại, ghép đôi Stereo 2 loa dễ dàng.',
+    category: 'Âm thanh',
+    brand: 'SoundCore',
+    price: 1590000,
+    specs:
+      'Công suất: 30W RMS + Passive Radiator\nKháng nước / bụi: Chuẩn IP67\nThời lượng pin: 18 giờ phát nhạc liên tục\nKết nối: Bluetooth 5.3 + Ghép đôi TWS\nTrọng lượng: 580g',
+    buyUrl: 'https://www.google.com/search?q=Loa+Bluetooth+BoomBox+Mini',
+    sponsored: false,
+    views: 185,
+    clicks: 19,
+    createdAt: '2026-11-28T09:40:00.000Z',
+  },
+  {
+    id: '14',
+    name: 'Màn hình Gaming Cong 34" 165Hz',
+    image: createProductSvg('UltraWide 34"', 'Cong 1500R • 165Hz • 1ms', 'MÀN HÌNH', '#1e40af', '#0f172a'),
+    description:
+      'Tỷ lệ siêu rộng 21:9 bao trọn tầm nhìn, tần số quét 165Hz và tốc độ phản hồi 1ms giúp vừa chiến game mượt mà vừa chia đôi cửa sổ làm việc hiệu quả.',
+    category: 'Màn hình',
+    brand: 'VisionPro',
+    price: 11290000,
+    specs:
+      'Kích thước: 34 inch UltraWide 21:9 cong 1500R\nĐộ phân giải: UWQHD (3440 x 1440)\nTần số quét: 165Hz • 1ms MPRT\nCông nghệ: FreeSync Premium / G-Sync Compatible\nCổng: 2x DisplayPort 1.4, 2x HDMI 2.0',
+    buyUrl: 'https://www.google.com/search?q=Man+hinh+cong+34+165Hz',
+    sponsored: false,
+    views: 291,
+    clicks: 34,
+    createdAt: '2026-12-02T19:00:00.000Z',
+  },
+  {
+    id: '15',
+    name: 'Hub USB-C 10-in-1 Pro Dock',
+    image: createProductSvg('Pro Dock 10-in-1', 'HDMI 4K • LAN 1Gbps • PD 100W', 'PHỤ KIỆN', '#334155', '#0f172a'),
+    description:
+      'Bộ mở rộng cổng kết nối vỏ hợp kim nhôm tản nhiệt tốt, biến 1 cổng USB-C thành 10 cổng chuyên dụng gồm HDMI 4K60Hz, mạng LAN Gigabit và khe thẻ SD/TF.',
+    category: 'Phụ kiện',
+    brand: 'KeyPro',
+    price: 990000,
+    specs:
+      'Xuất hình: HDMI 4K @ 60Hz\nSạc nhanh: USB-C PD Pass-through 100W\nDữ liệu: 3x USB-A 3.2 (10Gbps) + USB-C Data\nMạng & Thẻ: RJ45 1Gbps + SD / MicroSD UHS-II\nChất liệu: Nhôm CNC nguyên khối',
+    buyUrl: 'https://www.google.com/search?q=Hub+USB-C+10+in+1',
+    sponsored: false,
+    views: 214,
+    clicks: 27,
+    createdAt: '2026-11-27T13:10:00.000Z',
+  },
+  {
+    id: '16',
+    name: 'Vòng Tay Sức Khỏe SmartBand 8',
+    image: createProductSvg('SmartBand 8', 'Siêu nhẹ 14g • Pin 16 ngày', 'THIẾT BỊ ĐEO', '#db2777', '#500724'),
+    description:
+      'Thiết kế siêu mỏng nhẹ gần như không cảm giác khi ngủ, màn hình AMOLED 60Hz mượt mà, theo dõi bước chân, nhịp tim và nhắc vận động thông minh.',
+    category: 'Thiết bị đeo',
+    brand: 'FitPulse',
+    price: 890000,
+    specs:
+      'Màn hình: 1.62 inch AMOLED 60Hz\nTrọng lượng: 14g (chưa dây)\nKháng nước: 5ATM\nTính năng: 150 chế độ thể thao, nhịp tim, giấc ngủ\nPin: 16 ngày (sạc đầy trong 1 giờ)',
+    buyUrl: 'https://www.google.com/search?q=Vong+tay+SmartBand+8',
+    sponsored: false,
+    views: 263,
+    clicks: 35,
+    createdAt: '2026-11-26T08:45:00.000Z',
   },
 ];
 
+const DEFAULT_USERS = [
+  { id: 1, name: 'Admin Demo', email: 'admin@demo.vn', password: '123456', rank: ROLES.ADMIN },
+  { id: 2, name: 'Bùi Thái Thịnh', email: 'thinh.admin@demo.vn', password: '123456', rank: ROLES.ADMIN },
+  { id: 3, name: 'Cộng tác viên Demo', email: 'ctv@demo.vn', password: '123456', rank: ROLES.COLLABORATOR },
+  { id: 4, name: 'Nguyễn Minh Khôi', email: 'khoi.ctv@demo.vn', password: '123456', rank: ROLES.COLLABORATOR },
+  { id: 5, name: 'Trần Thảo Vy', email: 'vy.ctv@demo.vn', password: '123456', rank: ROLES.COLLABORATOR },
+  { id: 6, name: 'Người dùng Demo', email: 'user@demo.vn', password: '123456', rank: ROLES.USER },
+  { id: 7, name: 'Lê Hoàng Nam', email: 'nam.le@demo.vn', password: '123456', rank: ROLES.USER },
+  { id: 8, name: 'Phạm Lan Anh', email: 'lananh@demo.vn', password: '123456', rank: ROLES.USER },
+  { id: 9, name: 'Đỗ Thu Hà', email: 'thuha@demo.vn', password: '123456', rank: ROLES.USER },
+  { id: 10, name: 'Vũ Quốc Bảo', email: 'quocbao@demo.vn', password: '123456', rank: ROLES.USER },
+];
+
 const DEFAULT_REVIEWS = [
-  {
-    id: '1',
-    productId: '1',
-    authorName: 'Minh Quân',
-    rating: 5,
-    comment: 'Màn hình OLED cực đẹp, máy rất nhẹ mang đi học và làm việc cả ngày không cần mang sạc.',
-    createdAt: '2026-12-06T12:00:00.000Z',
-  },
-  {
-    id: '2',
-    productId: '1',
-    authorName: 'Lan Anh',
-    rating: 4,
-    comment: 'Hiệu năng mượt, build chắc chắn. Giá hơi cao một chút nhưng xứng đáng với chất lượng.',
-    createdAt: '2026-12-06T15:20:00.000Z',
-  },
-  {
-    id: '3',
-    productId: '2',
-    authorName: 'Hoàng Nam',
-    rating: 5,
-    comment: 'Chống ồn rất ấn tượng khi ngồi quán cà phê, đeo 3 tiếng không bị đau tai.',
-    createdAt: '2026-12-05T19:10:00.000Z',
-  },
-  {
-    id: '4',
-    productId: '4',
-    authorName: 'Thu Hà',
-    rating: 5,
-    comment: 'Cắm 1 sợi dây USB-C vừa xuất hình 4K vừa sạc MacBook cực gọn gàng!',
-    createdAt: '2026-12-04T11:45:00.000Z',
-  },
+  { id: '1', productId: '1', authorName: 'Lê Hoàng Nam', rating: 5, comment: 'Màn hình OLED cực đẹp, máy rất nhẹ mang đi học và làm việc cả ngày không cần mang sạc.', createdAt: '2026-12-06T12:00:00.000Z' },
+  { id: '2', productId: '1', authorName: 'Phạm Lan Anh', rating: 4, comment: 'Hiệu năng mượt, build chắc chắn. Giá hơi cao một chút nhưng xứng đáng với chất lượng.', createdAt: '2026-12-06T15:20:00.000Z' },
+  { id: '3', productId: '1', authorName: 'Vũ Quốc Bảo', rating: 5, comment: 'Code Docker + Chrome 30 tab vẫn mát rượi, bàn phím gõ rất đã tay.', createdAt: '2026-12-06T18:10:00.000Z' },
+  { id: '4', productId: '2', authorName: 'Lê Hoàng Nam', rating: 5, comment: 'Chống ồn rất ấn tượng khi ngồi quán cà phê, đeo 3 tiếng không bị đau tai.', createdAt: '2026-12-05T19:10:00.000Z' },
+  { id: '5', productId: '2', authorName: 'Đỗ Thu Hà', rating: 5, comment: 'Pin siêu trâu, cả tuần mới sạc một lần. Âm bass gọn không bị ù.', createdAt: '2026-12-06T09:00:00.000Z' },
+  { id: '6', productId: '3', authorName: 'Vũ Quốc Bảo', rating: 5, comment: 'Gõ êm, có núm xoay chỉnh âm lượng cực tiện, kết nối 3 máy chuyển đổi nhanh.', createdAt: '2026-12-05T10:15:00.000Z' },
+  { id: '7', productId: '3', authorName: 'Nguyễn Minh Khôi', rating: 4, comment: 'Keycap PBT đẹp, LED sáng đều. Hơi nặng khi bỏ balo nhưng để bàn làm việc quá ổn.', createdAt: '2026-12-05T16:40:00.000Z' },
+  { id: '8', productId: '4', authorName: 'Đỗ Thu Hà', rating: 5, comment: 'Cắm 1 sợi dây USB-C vừa xuất hình 4K vừa sạc laptop cực gọn gàng!', createdAt: '2026-12-04T11:45:00.000Z' },
+  { id: '9', productId: '4', authorName: 'Trần Thảo Vy', rating: 5, comment: 'Màu sắc chuẩn xác khi chỉnh ảnh Lightroom và Figma, chân đế xoay dọc tiện đọc code.', createdAt: '2026-12-05T08:30:00.000Z' },
+  { id: '10', productId: '5', authorName: 'Phạm Lan Anh', rating: 4, comment: 'Chuột rất nhẹ, bấm êm không gây ồn trong văn phòng.', createdAt: '2026-12-03T14:00:00.000Z' },
+  { id: '11', productId: '6', authorName: 'Lê Hoàng Nam', rating: 5, comment: 'GPS bắt sóng nhanh khi chạy bộ ngoài trời, pin dùng gần 2 tuần mới cần sạc.', createdAt: '2026-12-04T07:20:00.000Z' },
+  { id: '12', productId: '7', authorName: 'Vũ Quốc Bảo', rating: 5, comment: 'Camera zoom 5x cực nét, sạc 100W đầy pin chỉ trong khoảng 25 phút.', createdAt: '2026-12-06T11:00:00.000Z' },
+  { id: '13', productId: '7', authorName: 'Phạm Lan Anh', rating: 5, comment: 'Khung Titan cầm nhẹ bất ngờ, màn hình ngoài nắng đọc rất rõ.', createdAt: '2026-12-06T14:50:00.000Z' },
+  { id: '14', productId: '8', authorName: 'Nguyễn Minh Khôi', rating: 5, comment: 'Render Blender và chơi game AAA max setting ở QHD rất mượt, quạt tản nhiệt tốt.', createdAt: '2026-12-06T09:45:00.000Z' },
+  { id: '15', productId: '9', authorName: 'Đỗ Thu Hà', rating: 4, comment: 'Nhẹ thực sự, mang đi thuyết trình cả ngày không mỏi vai.', createdAt: '2026-12-02T16:10:00.000Z' },
+  { id: '16', productId: '10', authorName: 'Trần Thảo Vy', rating: 5, comment: 'Chụp ảnh đêm đẹp tự nhiên không bị bệt màu, máy chạy rất mượt.', createdAt: '2026-12-05T13:25:00.000Z' },
+  { id: '17', productId: '11', authorName: 'Người dùng Demo', rating: 4, comment: 'Tầm giá dưới 8 triệu mà có màn 120Hz và 5G nhỏ gọn rất hợp lý.', createdAt: '2026-12-01T19:00:00.000Z' },
+  { id: '18', productId: '12', authorName: 'Lê Hoàng Nam', rating: 5, comment: 'Kết nối cùng lúc điện thoại và laptop cực tiện, chống ồn ổn trong tầm giá 2 triệu.', createdAt: '2026-12-04T20:15:00.000Z' },
+  { id: '19', productId: '13', authorName: 'Vũ Quốc Bảo', rating: 4, comment: 'Âm lượng lớn so với kích thước nhỏ, mang đi cắm trại rất vui.', createdAt: '2026-12-01T12:30:00.000Z' },
+  { id: '20', productId: '14', authorName: 'Nguyễn Minh Khôi', rating: 5, comment: 'Màn cong 34 inch chia 2 cửa sổ VS Code + trình duyệt cực kỳ thoải mái.', createdAt: '2026-12-04T15:00:00.000Z' },
+  { id: '21', productId: '15', authorName: 'Phạm Lan Anh', rating: 5, comment: 'Cắm full cổng vẫn ổn định, vỏ nhôm nhìn rất sang và chắc chắn.', createdAt: '2026-12-02T10:00:00.000Z' },
+  { id: '22', productId: '16', authorName: 'Đỗ Thu Hà', rating: 5, comment: 'Chưa tới 1 triệu mà theo dõi giấc ngủ và đếm bước chân cực chuẩn, pin trâu.', createdAt: '2026-12-03T08:15:00.000Z' },
 ];
 
 const DEFAULT_INQUIRIES = [
@@ -173,7 +346,7 @@ const DEFAULT_INQUIRIES = [
     email: 'tuan.partner@novatech.vn',
     organization: 'NovaTech Việt Nam',
     type: 'Tài trợ sản phẩm nổi bật',
-    message: 'Chúng tôi muốn hợp tác giới thiệu dòng UltraBook Pro 14 và gửi máy mẫu cho đội ngũ đánh giá.',
+    message: 'Hợp tác giới thiệu dòng UltraBook Pro 14 & NovaPhone 16 Pro và gửi máy mẫu cho đội ngũ đánh giá.',
     status: 'Đã liên hệ',
     createdAt: '2026-12-05T09:30:00.000Z',
   },
@@ -187,17 +360,35 @@ const DEFAULT_INQUIRIES = [
     status: 'Mới',
     createdAt: '2026-12-06T16:00:00.000Z',
   },
+  {
+    id: '3',
+    name: 'Lê Gia Huy',
+    email: 'huy.affiliate@visionpro.vn',
+    organization: 'VisionPro Display',
+    type: 'Hợp tác tiếp thị liên kết (Affiliate)',
+    message: 'Đề xuất mức chia sẻ hoa hồng 6% cho các lượt mua màn hình đồ họa và gaming qua link đối tác.',
+    status: 'Đã liên hệ',
+    createdAt: '2026-12-04T14:20:00.000Z',
+  },
+  {
+    id: '4',
+    name: 'Phạm Quỳnh Chi',
+    email: 'chi.mkt@fitpulse.vn',
+    organization: 'FitPulse Wearables',
+    type: 'Quảng cáo thương hiệu',
+    message: 'Mong muốn đặt chuyên mục giới thiệu dòng thiết bị đeo thể thao mùa cuối năm.',
+    status: 'Mới',
+    createdAt: '2026-12-06T20:10:00.000Z',
+  },
 ];
 
 const DEFAULT_SUBSCRIBERS = [
   { id: '1', email: 'docgia01@gmail.com', createdAt: '2026-12-04T08:00:00.000Z' },
-  { id: '2', email: 'techlover@outlook.com', createdAt: '2026-12-06T14:20:00.000Z' },
-];
-
-const DEFAULT_USERS = [
-  { id: 1, name: 'Admin Demo', email: 'admin@demo.vn', password: '123456', rank: ROLES.ADMIN },
-  { id: 2, name: 'Cộng tác viên Demo', email: 'ctv@demo.vn', password: '123456', rank: ROLES.COLLABORATOR },
-  { id: 3, name: 'Người dùng Demo', email: 'user@demo.vn', password: '123456', rank: ROLES.USER },
+  { id: '2', email: 'techlover@outlook.com', createdAt: '2026-12-05T14:20:00.000Z' },
+  { id: '3', email: 'sinhvien.cntt@hust.edu.vn', createdAt: '2026-12-05T18:45:00.000Z' },
+  { id: '4', email: 'minhquan.dev@gmail.com', createdAt: '2026-12-06T09:10:00.000Z' },
+  { id: '5', email: 'thao.designer@gmail.com', createdAt: '2026-12-06T13:30:00.000Z' },
+  { id: '6', email: 'hoangnam.review@yahoo.com', createdAt: '2026-12-06T21:05:00.000Z' },
 ];
 
 function loadList(key, fallback) {
@@ -526,6 +717,12 @@ export async function callDemoGraphQL(query, variables = {}) {
     result.reviews = reviews
       .filter((r) => String(r.productId) === String(variables.productId))
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  if (/\ballReviews\s*\{/.test(q)) {
+    result.allReviews = [...reviews].sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    );
   }
 
   if (/\busers\s*\{/.test(q)) {

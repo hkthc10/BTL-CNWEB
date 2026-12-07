@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { callGraphQL } from '../api';
 import Item from '../components/item';
 import defaultImg from '../assets/DefaultImg.png';
@@ -27,7 +27,7 @@ export default function Products() {
   const [products, setProducts] = useState([]);
   const search = searchParams.get('q') || '';
   const selectedCategory = searchParams.get('category') || 'Tất cả';
-  const [selectedBrand, setSelectedBrand] = useState('Tất cả');
+  const selectedBrand = searchParams.get('brand') || 'Tất cả';
   const [priceRange, setPriceRange] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [viewMode, setViewMode] = useState('grid');
@@ -71,66 +71,62 @@ export default function Products() {
     };
   }, [showToast]);
 
-  const brands = useMemo(() => {
-    const set = new Set();
-    products.forEach((p) => {
-      if (p.brand && p.brand.trim()) set.add(p.brand.trim());
-    });
-    return ['Tất cả', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'))];
-  }, [products]);
+  const brandSet = new Set();
+  products.forEach((p) => {
+    if (p.brand && p.brand.trim()) brandSet.add(p.brand.trim());
+  });
+  const brands = ['Tất cả', ...Array.from(brandSet).sort((a, b) => a.localeCompare(b, 'vi'))];
 
-  const syncParams = (nextQ, nextCategory) => {
+  const syncParams = (nextQ, nextCategory, nextBrand) => {
     const params = {};
     if (nextQ.trim()) params.q = nextQ;
     if (nextCategory && nextCategory !== 'Tất cả') params.category = nextCategory;
+    if (nextBrand && nextBrand !== 'Tất cả') params.brand = nextBrand;
     setSearchParams(params, { replace: true });
   };
 
-  const filteredAndSorted = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-    const activePrice = PRICE_RANGES.find((r) => r.id === priceRange) || PRICE_RANGES[0];
-    let list = [...products];
+  const keyword = search.trim().toLowerCase();
+  const activePrice = PRICE_RANGES.find((r) => r.id === priceRange) || PRICE_RANGES[0];
+  let filteredAndSorted = [...products];
 
-    if (selectedCategory !== 'Tất cả') {
-      list = list.filter((p) => (p.category || 'Khác') === selectedCategory);
-    }
+  if (selectedCategory !== 'Tất cả') {
+    filteredAndSorted = filteredAndSorted.filter((p) => (p.category || 'Khác') === selectedCategory);
+  }
 
-    if (selectedBrand !== 'Tất cả') {
-      list = list.filter((p) => (p.brand || '') === selectedBrand);
-    }
+  if (selectedBrand !== 'Tất cả') {
+    filteredAndSorted = filteredAndSorted.filter((p) => (p.brand || '') === selectedBrand);
+  }
 
-    if (activePrice.id !== 'all') {
-      list = list.filter((p) => {
-        const pr = Number(p.price || 0);
-        return pr >= activePrice.min && pr <= activePrice.max;
-      });
-    }
+  if (activePrice.id !== 'all') {
+    filteredAndSorted = filteredAndSorted.filter((p) => {
+      const pr = Number(p.price || 0);
+      return pr >= activePrice.min && pr <= activePrice.max;
+    });
+  }
 
-    if (keyword) {
-      list = list.filter(
-        (p) =>
-          (p.name || '').toLowerCase().includes(keyword) ||
-          (p.description || '').toLowerCase().includes(keyword) ||
-          (p.brand || '').toLowerCase().includes(keyword) ||
-          (p.category || '').toLowerCase().includes(keyword)
-      );
-    }
+  if (keyword) {
+    filteredAndSorted = filteredAndSorted.filter(
+      (p) =>
+        (p.name || '').toLowerCase().includes(keyword) ||
+        (p.description || '').toLowerCase().includes(keyword) ||
+        (p.brand || '').toLowerCase().includes(keyword) ||
+        (p.category || '').toLowerCase().includes(keyword)
+    );
+  }
 
-    if (sortBy === 'newest') {
-      list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    } else if (sortBy === 'views') {
-      list.sort((a, b) => (b.views || 0) - (a.views || 0));
-    } else if (sortBy === 'rating') {
-      list.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
-    } else if (sortBy === 'price-asc') {
-      list.sort((a, b) => (a.price || 0) - (b.price || 0));
-    } else if (sortBy === 'price-desc') {
-      list.sort((a, b) => (b.price || 0) - (a.price || 0));
-    } else if (sortBy === 'name-asc') {
-      list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'));
-    }
-    return list;
-  }, [products, search, selectedCategory, selectedBrand, priceRange, sortBy]);
+  if (sortBy === 'newest') {
+    filteredAndSorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  } else if (sortBy === 'views') {
+    filteredAndSorted.sort((a, b) => (b.views || 0) - (a.views || 0));
+  } else if (sortBy === 'rating') {
+    filteredAndSorted.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+  } else if (sortBy === 'price-asc') {
+    filteredAndSorted.sort((a, b) => (a.price || 0) - (b.price || 0));
+  } else if (sortBy === 'price-desc') {
+    filteredAndSorted.sort((a, b) => (b.price || 0) - (a.price || 0));
+  } else if (sortBy === 'name-asc') {
+    filteredAndSorted.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'vi'));
+  }
 
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -139,16 +135,20 @@ export default function Products() {
 
   const handleSearchChange = (value) => {
     setCurrentPage(1);
-    syncParams(value, selectedCategory);
+    syncParams(value, selectedCategory, selectedBrand);
   };
 
   const handleCategoryChange = (cat) => {
     setCurrentPage(1);
-    syncParams(search, cat);
+    syncParams(search, cat, selectedBrand);
+  };
+
+  const handleBrandChange = (brand) => {
+    setCurrentPage(1);
+    syncParams(search, selectedCategory, brand);
   };
 
   const handleResetFilters = () => {
-    setSelectedBrand('Tất cả');
     setPriceRange('all');
     setSortBy('newest');
     setCurrentPage(1);
@@ -204,10 +204,7 @@ export default function Products() {
           <select
             className="form-select form-select-sm w-auto"
             value={selectedBrand}
-            onChange={(e) => {
-              setSelectedBrand(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => handleBrandChange(e.target.value)}
             aria-label="Lọc theo thương hiệu"
           >
             {brands.map((b) => (
