@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
 import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
@@ -15,8 +15,10 @@ export default function AddProduct() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    nameRef.current?.focus();
-  }, []);
+    if (user) {
+      nameRef.current?.focus();
+    }
+  }, [user]);
 
   const isStaffOrAdmin = (user?.rank ?? 0) >= 1;
 
@@ -73,6 +75,25 @@ export default function AddProduct() {
       }
     }
   };
+
+  if (!user) {
+    return (
+      <div className='container text-center'>
+        <h2 className='title mb-3'>Bạn cần đăng nhập để thêm sản phẩm</h2>
+        <p className='text-secondary mb-4'>
+          Khách (Guest) chỉ có thể xem sản phẩm. Vui lòng đăng nhập hoặc đăng ký tài khoản để tiếp tục.
+        </p>
+        <div className='d-flex justify-content-center gap-3'>
+          <Link to='/signin' className='btn btn-primary'>
+            Đăng nhập
+          </Link>
+          <Link to='/signup' className='btn btn-outline-light'>
+            Đăng ký
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='container'>
