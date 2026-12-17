@@ -1,18 +1,26 @@
-import { BrowserRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom';
 import Home from './pages/home';
 import Products from './pages/products';
 import Signin from './pages/signin';
 import Signup from './pages/signup';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { AppContext } from './context/AppContext';
 import ItemDetail from './pages/itemDetail';
 import AddProduct from './pages/addProduct';
 import ApproveProducts from './pages/approveProducts';
+import ManageRoles from './pages/manageRoles';
 import { callGraphQL } from './api';
 
 function NavBar() {
   const { user, setUser, searchQuery, setSearchQuery } = useContext(AppContext);
   const location = useLocation();
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    if (location.pathname === '/products') {
+      searchRef.current?.focus();
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!user?.email && !user?.name) return;
@@ -47,7 +55,7 @@ function NavBar() {
           latestUser.name !== user.name ||
           latestUser.email !== user.email
         ) {
-          localStorage.setItem("User", JSON.stringify(latestUser));
+          sessionStorage.setItem("User", JSON.stringify(latestUser));
           setUser(latestUser);
         }
       } catch {
@@ -71,7 +79,7 @@ function NavBar() {
         <div className="container-fluid px-2">
           <div className="d-flex align-items-center">
             <Link className="navbar-brand me-2 py-0" to="/" style={{ fontSize: '16px' }}>
-              WebSiteName
+              Web
             </Link>
             <ul className="navbar-nav" style={{ fontSize: '14px' }}>
               <li className="nav-item">
@@ -108,12 +116,23 @@ function NavBar() {
                   </Link>
                 </li>
               )}
+              {(user?.rank ?? 0) === 2 && (
+                <li className="nav-item">
+                  <Link
+                    className={`nav-link px-2 ${location.pathname === '/manageRoles' ? 'active fw-bold' : ''}`}
+                    to="/manageRoles"
+                  >
+                    Quản lý Role
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
           <ul className="navbar-nav ms-auto align-items-center gap-2">
             {location.pathname === '/products' && (
               <li className="nav-item" style={{ width: '170px' }}>
                 <input
+                  ref={searchRef}
                   className="form-control form-control-sm"
                   type="search"
                   placeholder="Tìm kiếm sản phẩm..."
@@ -134,7 +153,7 @@ function NavBar() {
                     </span>
                   </li>
                   <li className="nav-item">
-                    <button onClick={() => { localStorage.removeItem("User"); setUser(null) }}>
+                    <button onClick={() => { sessionStorage.removeItem("User"); setUser(null) }}>
                       Logout
                     </button>
                   </li>
@@ -172,34 +191,36 @@ function NavBar() {
 }
 
 export default function App() {
-  const { setUser } = useContext(AppContext);
+  const { user, setUser } = useContext(AppContext);
 
   useEffect(() => {
     const handleKeyDown = async (e) => {
-      if (e.altKey && e.key === "Enter") {
+      if (e.altKey && (e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter")) {
         e.preventDefault();
 
-        // 1. Lấy và parse dữ liệu user an toàn (đúng key "User")
-        const savedUser = localStorage.getItem("User");
-        if (!savedUser) {
+        // 1. Lấy dữ liệu user từ AppContext (hoặc sessionStorage)
+        const savedUser = sessionStorage.getItem("User");
+        const currentUser = user || (savedUser ? JSON.parse(savedUser) : null);
+        if (!currentUser) {
           alert("Bạn cần đăng nhập trước!");
           return;
         }
 
-        const parsedUser = JSON.parse(savedUser);
-
         try {
           // 2. Gọi trực tiếp callGraphQL bằng mutation setUserRank có sẵn
+          const identify = currentUser.email
+            ? { email: currentUser.email }
+            : { name: currentUser.name };
+
+          const nextRank = (currentUser.rank ?? 0) === 2 ? 0 : 2;
           const res = await callGraphQL(
             `mutation SetUserRank($rank: Int!, $identify: Identify!) {
               setUserRank(rank: $rank, identify: $identify)
             }`,
             {
               // Nếu Identify là @oneOf thì chỉ truyền 1 trường (email hoặc name)
-              identify: {
-                email: parsedUser.email,
-              },
-              rank: 2,
+              identify,
+              rank: nextRank,
             }
           );
 
@@ -208,13 +229,14 @@ export default function App() {
             return;
           }
 
-          // 3. Cập nhật lại rank trong localStorage và AppContext để Navbar cập nhật ngay
-          const updatedUser = { ...parsedUser, rank: 2 };
-          localStorage.setItem("User", JSON.stringify(updatedUser));
+          // 3. Cập nhật lại rank trong sessionStorage và AppContext để Navbar cập nhật ngay
+          const updatedUser = { ...currentUser, rank: nextRank };
+          sessionStorage.setItem("User", JSON.stringify(updatedUser));
           setUser(updatedUser);
 
-          alert("Bạn đã trở thành Admin!");
-          console.log("Bạn đã trở thành Admin");
+          const msg = nextRank === 2 ? "Bạn đã trở thành Admin!" : "Bạn đã chuyển lại thành User!";
+          alert(msg);
+          console.log(msg);
         } catch (err) {
           if (err.message === 'Failed to fetch') {
             console.log(err);
@@ -225,24 +247,25 @@ export default function App() {
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [setUser]);
+  }, [user, setUser]);
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route element={<NavBar />} >
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/addProduct" element={<AddProduct />} />
           <Route path="/approveProducts" element={<ApproveProducts />} />
+          <Route path="/manageRoles" element={<ManageRoles />} />
           <Route path="/itemDetail" element={<ItemDetail />} />
         </Route>
         <Route path='/signin' element={<Signin />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

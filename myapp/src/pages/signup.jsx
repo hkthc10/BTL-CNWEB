@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 
@@ -14,6 +14,10 @@ export default function Signup() {
     const passwordRef = useRef(null);
     const { setUser } = useContext(AppContext)
     const navigate = useNavigate();
+
+    useEffect(() => {
+        nameRef.current?.focus();
+    }, []);
 
     const handleSignup = async () => {
         if (name.length < 5) {
@@ -61,7 +65,7 @@ export default function Signup() {
                 rank: data.user?.rank ?? 0
             };
             setUser(userInfo);
-            localStorage.setItem("User", JSON.stringify(userInfo));
+            sessionStorage.setItem("User", JSON.stringify(userInfo));
             alert("Đăng ký thành công");
             navigate('/');
         } catch (error) {

@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 
@@ -11,6 +11,10 @@ export default function Signin() {
   const passwordRef = useRef(null);
   const { setUser } = useContext(AppContext)
   const navigate = useNavigate();
+
+  useEffect(() => {
+    ttRef.current?.focus();
+  }, []);
   const handleSignin = async () => {
     if (tt.length < 5) {
       alert("Tên phải có ít nhất 5 ký tự");
@@ -53,7 +57,7 @@ export default function Signin() {
         rank: data.user?.rank ?? 0
       };
       setUser(userInfo);
-      localStorage.setItem("User", JSON.stringify(userInfo));
+      sessionStorage.setItem("User", JSON.stringify(userInfo));
       alert("Đăng nhập thành công");
       navigate('/');
     } catch (error) {

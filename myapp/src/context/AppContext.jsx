@@ -7,7 +7,7 @@ export const AppContext = createContext();
 export function AppProvider({ children }) {
   // Khai báo các state muốn dùng chung toàn web ở đây
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("User");
+    const savedUser = sessionStorage.getItem("User");
     return savedUser ? JSON.parse(savedUser) : null;
   });
   const [searchQuery, setSearchQuery] = useState('');

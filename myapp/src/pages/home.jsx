@@ -55,9 +55,6 @@ export default function Home() {
         <h1>Chào mừng đến với Cửa hàng</h1>
         <p>Khám phá các thiết bị công nghệ mới nhất.</p>
       </div>
-      <Link to="/products">
-        <button>Xem danh sách sản phẩm →</button>
-      </Link>
       <div className='recent-section'>
         <Link to="/products" className='recent-title'>
           <h2>Sản phẩm gần đây →</h2>

@@ -55,9 +55,10 @@ const typeDefs = `#graphql
     setUserRank(identify: Identify!, rank: Int!): Boolean!
     addProduct(name: String!, image: String!, description: String): Product!
     requestAddProduct(name: String!, image: String!, description: String, requestedBy: String!): ProductRequest!
+    editProductRequest(id: ID!, name: String!, image: String!, description: String): ProductRequest!
     approveProductRequest(id: ID!): Product!
     rejectProductRequest(id: ID!): Boolean!
-    editProduct(id: ID!, name: String!): Product!
+    editProduct(id: ID!, name: String!, image: String!, description: String): Product!
     delProduct(id: ID!): Boolean!
     clearAllUsers: Boolean
   }
@@ -99,6 +100,14 @@ const resolvers = {
     requestAddProduct: (_, { name, image, description, requestedBy }) => {
       const reqItem = { id: String(Date.now()), name, image, description, requestedBy };
       productRequests.push(reqItem);
+      return reqItem;
+    },
+    editProductRequest: (_, { id, name, image, description }) => {
+      const reqItem = productRequests.find(r => r.id === id);
+      if (!reqItem) throw new Error('Không tìm thấy yêu cầu');
+      reqItem.name = name;
+      reqItem.image = image;
+      reqItem.description = description;
       return reqItem;
     },
     approveProductRequest: (_, { id }) => {

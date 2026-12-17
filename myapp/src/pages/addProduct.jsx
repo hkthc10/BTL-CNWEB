@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './signin&signup.css';
 import { callGraphQL } from '../api';
@@ -8,8 +8,15 @@ export default function AddProduct() {
   const [name, setName] = useState('');
   const [image, setImage] = useState('');
   const [description, setDescription] = useState('');
+  const nameRef = useRef(null);
+  const imageRef = useRef(null);
+  const descriptionRef = useRef(null);
   const { user } = useContext(AppContext);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    nameRef.current?.focus();
+  }, []);
 
   const isStaffOrAdmin = (user?.rank ?? 0) >= 1;
 
@@ -20,6 +27,7 @@ export default function AddProduct() {
     }
     if (!name.trim()) {
       alert("Vui lòng nhập tên sản phẩm");
+      nameRef.current?.focus();
       return;
     }
     try {
@@ -55,6 +63,7 @@ export default function AddProduct() {
         setName('');
         setImage('');
         setDescription('');
+        nameRef.current?.focus();
       }
     } catch (err) {
       if (err.message === 'Failed to fetch') {
@@ -71,15 +80,15 @@ export default function AddProduct() {
         <h2 className='title'>{isStaffOrAdmin ? 'Thêm sản phẩm' : 'Gửi yêu cầu thêm sản phẩm'}</h2>
         <div className='input-field'>
           <label>Tên sản phẩm</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
+          <input ref={nameRef} type="text" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className='input-field'>
           <label>Link ảnh</label>
-          <input type="text" value={image} onChange={(e) => setImage(e.target.value)} />
+          <input ref={imageRef} type="text" value={image} onChange={(e) => setImage(e.target.value)} />
         </div>
         <div className='input-field'>
           <label>Mô tả</label>
-          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <input ref={descriptionRef} type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
         <button onClick={handleAddProduct}>
           {isStaffOrAdmin ? 'Thêm sản phẩm' : 'Gửi yêu cầu'}
