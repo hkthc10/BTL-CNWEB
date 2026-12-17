@@ -10,9 +10,10 @@ export function AppProvider({ children }) {
     const savedUser = localStorage.getItem("User");
     return savedUser ? JSON.parse(savedUser) : null;
   });
+  const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <AppContext.Provider value={{ user, setUser }}>
+    <AppContext.Provider value={{ user, setUser, searchQuery, setSearchQuery }}>
       {children}
     </AppContext.Provider>
   );

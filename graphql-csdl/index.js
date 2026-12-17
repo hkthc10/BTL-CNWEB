@@ -8,6 +8,7 @@ const genToken = (user) => jwt.sign({ id: user.id }, SECRET);
 
 let users = [];
 let products = [];
+let productRequests = [];
 
 const clearAllUser = () => users = [];
 
@@ -31,9 +32,18 @@ const typeDefs = `#graphql
     description: String
   }
 
+  type ProductRequest {
+    id: ID!,
+    name: String!,
+    image: String!,
+    description: String,
+    requestedBy: String!
+  }
+
   type Query {
     products: [Product!]!
     product(id: ID!): Product
+    productRequests: [ProductRequest!]!
     users: [User!]!
     user(name: String, email: String): User
   }
@@ -44,6 +54,9 @@ const typeDefs = `#graphql
     signout: Boolean!
     setUserRank(identify: Identify!, rank: Int!): Boolean!
     addProduct(name: String!, image: String!, description: String): Product!
+    requestAddProduct(name: String!, image: String!, description: String, requestedBy: String!): ProductRequest!
+    approveProductRequest(id: ID!): Product!
+    rejectProductRequest(id: ID!): Boolean!
     editProduct(id: ID!, name: String!): Product!
     delProduct(id: ID!): Boolean!
     clearAllUsers: Boolean
@@ -55,6 +68,7 @@ const resolvers = {
   Query: {
     products: () => products,
     product: (_, { id }) => products.find(p => p.id === id),
+    productRequests: () => productRequests,
     users: () => users,
     user: (_, {name, email}) => users.find(u => u.name === name || u.email === email),
   },
@@ -81,6 +95,30 @@ const resolvers = {
       const item = { id: String(Date.now()), name, image, description };
       products.push(item);
       return item;
+    },
+    requestAddProduct: (_, { name, image, description, requestedBy }) => {
+      const reqItem = { id: String(Date.now()), name, image, description, requestedBy };
+      productRequests.push(reqItem);
+      return reqItem;
+    },
+    approveProductRequest: (_, { id }) => {
+      const idx = productRequests.findIndex(r => r.id === id);
+      if (idx === -1) throw new Error('Không tìm thấy yêu cầu');
+      const [reqItem] = productRequests.splice(idx, 1);
+      const item = {
+        id: String(Date.now()),
+        name: reqItem.name,
+        image: reqItem.image,
+        description: reqItem.description,
+      };
+      products.push(item);
+      return item;
+    },
+    rejectProductRequest: (_, { id }) => {
+      const idx = productRequests.findIndex(r => r.id === id);
+      if (idx === -1) return false;
+      productRequests.splice(idx, 1);
+      return true;
     },
     editProduct: (_, { id, name, image, description }) => {
       const item = products.find(p => p.id === id);

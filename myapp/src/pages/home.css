@@ -7,3 +7,74 @@
   max-width: 1100px;
   margin: 20px auto;
 }
+
+.recent-section {
+  margin-top: 30px;
+}
+
+.recent-title {
+  display: inline-block;
+  text-decoration: none;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+
+.recent-title:hover {
+  text-decoration: underline;
+}
+
+.recent-carousel {
+  background-color: #23242d;
+  border: 1px solid #3c3e4c;
+  padding: 20px 60px 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.recent-carousel .carousel-control-prev,
+.recent-carousel .carousel-control-next {
+  width: 40px;
+  height: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: rgba(112, 112, 112, 0.679);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  opacity: 0.95;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.recent-carousel .carousel-control-prev {
+  left: 12px;
+}
+
+.recent-carousel .carousel-control-next {
+  right: 12px;
+}
+
+.recent-carousel .carousel-control-prev:hover,
+.recent-carousel .carousel-control-next:hover {
+  background-color: rgba(0, 0, 0, 0.38);
+  opacity: 1;
+}
+
+.recent-carousel .carousel-control-prev-icon,
+.recent-carousel .carousel-control-next-icon {
+  width: 18px;
+  height: 18px;
+  filter: none;
+}
+
+.recent-carousel .carousel-indicators {
+  position: static;
+  margin: 12px 0 0;
+}
+
+.recent-carousel .carousel-indicators [data-bs-target] {
+  background-color: #ffffff;
+  opacity: 0.45;
+  filter: none;
+}
+
+.recent-carousel .carousel-indicators .active {
+  background-color: #ffffff;
+  opacity: 1;
+}

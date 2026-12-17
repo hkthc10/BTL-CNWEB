@@ -1,76 +1,94 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { callGraphQL } from '../api';
 import { AppContext } from '../context/AppContext';
 
 export default function Signin() {
-    const [tt, setTT] = useState('');
-    const [password, setPassword] = useState('');
-    const { setUser } = useContext(AppContext)
-    const navigate = useNavigate();
-    const handleSignin = async () => {
-        try {
-            const sign = await callGraphQL(
-                `
+  const [tt, setTT] = useState('');
+  const [password, setPassword] = useState('');
+  const ttRef = useRef(null);
+  const passwordRef = useRef(null);
+  const { setUser } = useContext(AppContext)
+  const navigate = useNavigate();
+  const handleSignin = async () => {
+    if (tt.length < 5) {
+      alert("Tên phải có ít nhất 5 ký tự");
+      ttRef.current?.focus();
+      return;
+    }
+    if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+      alert("Mật khẩu phải có cả chữ và số");
+      passwordRef.current?.focus();
+      return;
+    }
+    try {
+      const sign = await callGraphQL(
+        `
                     mutation($tt: String!, $password: String!) 
                     {
                         signin(tt: $tt, password: $password)
                     }
                 `,
-                { tt, password }
-            );
-            const data = await callGraphQL(
-                `
+        { tt, password }
+      );
+      const data = await callGraphQL(
+        `
                 query($name: String, $email: String){
                     user(name: $name, email: $email){
                         name
                         email
+                        rank
                     }
                 }
                 `,
-                {
-                    name: tt, 
-                    email: tt
-                }
-            )
-            const userInfo = {
-                name: data.user?.name,
-                email: data.user?.email
-            };
-            setUser(userInfo);
-            localStorage.setItem("User", JSON.stringify(userInfo));
-            alert("Đăng nhập thành công");
-            navigate('/');
-        } catch (error) {
-            alert(error.message);
+        {
+          name: tt,
+          email: tt
         }
-    };
+      )
+      const userInfo = {
+        name: data.user?.name,
+        email: data.user?.email,
+        rank: data.user?.rank ?? 0
+      };
+      setUser(userInfo);
+      localStorage.setItem("User", JSON.stringify(userInfo));
+      alert("Đăng nhập thành công");
+      navigate('/');
+    } catch (error) {
+      if (error.message === 'Failed to fetch') {
+        console.log(error);
+      } else {
+        alert(error.message);
+      }
+    }
+  };
 
-    return (
-        <div>
-            <div className='to-home'>
-                <button onClick={() => navigate('/')}>
-                    {"<"}
-                </button>
-            </div>
-            <div className='container'>
-                <Link to={'/signup'} className='change-type'>Chưa có tài khoản? Đăng ký -{">"}</Link>
-                <div className='sign-frame'>
-                    <h2 className='title'>Đăng nhập</h2>
-                    <div className='input-field'>
-                        <label htmlFor="">Tên hoặc Email</label>
-                        <input type="text" name="" id="" onChange={(e) => setTT(e.target.value)} />
-                    </div>
+  return (
+    <div>
+      <div className='to-home'>
+        <button onClick={() => navigate('/')}>
+          ← Trang chủ
+        </button>
+      </div>
+      <div className='container'>
+        <Link to={'/signup'} className='change-type'>Chưa có tài khoản? Đăng ký -{">"}</Link>
+        <div className='sign-frame'>
+          <h2 className='title'>Đăng nhập</h2>
+          <div className='input-field'>
+            <label htmlFor="">Tên hoặc Email</label>
+            <input ref={ttRef} type="text" name="" id="" onChange={(e) => setTT(e.target.value)} />
+          </div>
 
-                    <div className='input-field'>
-                        <label htmlFor="">Mật khẩu</label>
-                        <input type="text" name="" id="" onChange={(e) => setPassword(e.target.value)} />
-                    </div>
-                    <button onClick={handleSignin}>Đăng nhập</button>
-                </div>
-                <Link to={'/signup'} className='forgot-password'>Quên mật khẩu?</Link>
-            </div>
+          <div className='input-field'>
+            <label htmlFor="">Mật khẩu</label>
+            <input ref={passwordRef} type="text" name="" id="" onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <button onClick={handleSignin}>Đăng nhập</button>
         </div>
-    );
+        <Link to={'/signup'} className='forgot-password'>Quên mật khẩu?</Link>
+      </div>
+    </div>
+  );
 }

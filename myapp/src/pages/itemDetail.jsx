@@ -24,7 +24,11 @@ export default function ItemDetail() {
                 setItemName(data.product?.name || "");
                 setItemDescription(data.product?.description || "");
             } catch (err) {
-                alert(err.message);
+                if (err.message === 'Failed to fetch') {
+                    console.log(err);
+                } else {
+                    alert(err.message);
+                }
             }
         };
 
