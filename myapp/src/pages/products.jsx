@@ -81,8 +81,14 @@ export default function Products() {
       <div className='quick-access'>
         {filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (
-            <Item key={product.id} id={product.id} src={product.image} name={product.name} description={product.description}>
-            </Item>
+            <Item
+              key={product.id}
+              id={product.id}
+              src={product.image}
+              name={product.name}
+              description={product.description}
+              createdAt={product.createdAt}
+            />
           ))
         ) : (
           <p>{keyword ? 'Không tìm thấy sản phẩm nào.' : 'Chưa có sản phẩm nào.'}</p>

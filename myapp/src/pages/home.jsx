@@ -18,6 +18,7 @@ export default function Home() {
               name
               image
               description
+              createdAt
             }
           }
         `);
@@ -78,6 +79,7 @@ export default function Home() {
                         src={product.image}
                         name={product.name}
                         description={product.description}
+                        createdAt={product.createdAt}
                       />
                     ))}
                   </div>
@@ -123,6 +125,33 @@ export default function Home() {
             Chưa có sản phẩm nào.
           </div>
         )}
+      </div>
+
+      <div className="row g-3 mt-4">
+        <div className="col-md-4">
+          <div className="p-3 h-100 border rounded" style={{ backgroundColor: '#23242d', borderColor: '#3c3e4c' }}>
+            <h5>Thông tin rõ ràng</h5>
+            <p className="text-secondary mb-0" style={{ fontSize: '15px' }}>
+              Xem nhanh hình ảnh, mô tả và ngày đăng chi tiết của từng sản phẩm công nghệ.
+            </p>
+          </div>
+        </div>
+        <div className="col-md-4">
+          <div className="p-3 h-100 border rounded" style={{ backgroundColor: '#23242d', borderColor: '#3c3e4c' }}>
+            <h5>Tìm kiếm & Sắp xếp</h5>
+            <p className="text-secondary mb-0" style={{ fontSize: '15px' }}>
+              Dễ dàng tra cứu theo từ khóa, sắp xếp theo tên A-Z hoặc theo ngày đăng mới nhất.
+            </p>
+          </div>
+        </div>
+        <div className="col-md-4">
+          <div className="p-3 h-100 border rounded" style={{ backgroundColor: '#23242d', borderColor: '#3c3e4c' }}>
+            <h5>Đóng góp cộng đồng</h5>
+            <p className="text-secondary mb-0" style={{ fontSize: '15px' }}>
+              Thành viên có thể gửi yêu cầu giới thiệu sản phẩm mới để Staff/Admin kiểm duyệt.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

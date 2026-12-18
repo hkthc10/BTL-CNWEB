@@ -9,6 +9,7 @@ import ItemDetail from './pages/itemDetail';
 import AddProduct from './pages/addProduct';
 import ApproveProducts from './pages/approveProducts';
 import ManageRoles from './pages/manageRoles';
+import About from './pages/about';
 import { callGraphQL } from './api';
 
 function NavBar() {
@@ -104,6 +105,14 @@ function NavBar() {
                   to="/addProduct"
                 >
                   Thêm sản phẩm
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link px-2 ${location.pathname === '/about' ? 'active fw-bold' : ''}`}
+                  to="/about"
+                >
+                  Giới thiệu
                 </Link>
               </li>
               {(user?.rank ?? 0) >= 1 && (
@@ -259,6 +268,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/addProduct" element={<AddProduct />} />
+          <Route path="/about" element={<About />} />
           <Route path="/approveProducts" element={<ApproveProducts />} />
           <Route path="/manageRoles" element={<ManageRoles />} />
           <Route path="/itemDetail" element={<ItemDetail />} />
