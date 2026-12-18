@@ -10,6 +10,7 @@ export default function ItemDetail() {
     const [itemName, setItemName] = useState('');
     const [itemImage, setItemImage] = useState('');
     const [itemDescription, setItemDescription] = useState('');
+    const [itemCreatedAt, setItemCreatedAt] = useState('');
     const [isEditing, setIsEditing] = useState(false);
     const [editName, setEditName] = useState('');
     const [editImage, setEditImage] = useState('');
@@ -29,6 +30,7 @@ export default function ItemDetail() {
                   name
                   image
                   description
+                  createdAt
                 }
               }`,
                     { id }
@@ -36,6 +38,7 @@ export default function ItemDetail() {
                 setItemName(data.product?.name || "");
                 setItemImage(data.product?.image || "");
                 setItemDescription(data.product?.description || "");
+                setItemCreatedAt(data.product?.createdAt || "");
             } catch (err) {
                 if (err.message === 'Failed to fetch') {
                     console.log(err);
@@ -178,6 +181,11 @@ export default function ItemDetail() {
                         style={{ maxWidth: '300px', maxHeight: '300px', objectFit: 'cover', marginBottom: '15px' }}
                     />
                     <h1>{itemName}</h1>
+                    {itemCreatedAt && (
+                        <p className="text-secondary mb-2" style={{ fontSize: '14px' }}>
+                            Ngày đăng: {new Date(itemCreatedAt).toLocaleDateString('vi-VN')}
+                        </p>
+                    )}
                     <p>{itemDescription}</p>
                     {isStaffOrAdmin && (
                         <div className="d-flex gap-2 mt-3">

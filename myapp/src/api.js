@@ -9,9 +9,9 @@ const DB_KEYS = {
 };
 
 const DEFAULT_PRODUCTS = [
-  { id: '1', name: 'Chuột không dây Pro', image: '', description: 'Chuột gaming nhẹ, pin lâu.' },
-  { id: '2', name: 'Bàn phím cơ RGB', image: '', description: 'Switch êm, đèn nền LED RGB.' },
-  { id: '3', name: 'Tai nghe Bluetooth', image: '', description: 'Chống ồn chủ động, âm thanh rõ nét.' },
+  { id: '1', name: 'Chuột không dây Pro', image: '', description: 'Chuột gaming nhẹ, pin lâu.', createdAt: '2026-12-15T08:00:00.000Z' },
+  { id: '2', name: 'Bàn phím cơ RGB', image: '', description: 'Switch êm, đèn nền LED RGB.', createdAt: '2026-12-17T10:30:00.000Z' },
+  { id: '3', name: 'Tai nghe Bluetooth', image: '', description: 'Chống ồn chủ động, âm thanh rõ nét.', createdAt: '2026-12-19T01:00:00.000Z' },
 ];
 
 function loadDB(key, fallback) {
@@ -98,6 +98,7 @@ function runDemoGraphQL(query, variables = {}) {
       name: reqItem.name,
       image: reqItem.image,
       description: reqItem.description,
+      createdAt: new Date().toISOString(),
     };
     products.push(item);
     saveDB(DB_KEYS.requests, productRequests);
@@ -116,7 +117,7 @@ function runDemoGraphQL(query, variables = {}) {
 
   if (query.includes('addProduct(')) {
     const { name, image, description } = variables;
-    const item = { id: String(Date.now()), name, image, description };
+    const item = { id: String(Date.now()), name, image, description, createdAt: new Date().toISOString() };
     products.push(item);
     saveDB(DB_KEYS.products, products);
     return { addProduct: item };

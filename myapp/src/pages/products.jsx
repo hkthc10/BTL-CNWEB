@@ -8,6 +8,7 @@ import { AppContext } from '../context/AppContext';
 
 export default function Products() {
   const [products, setProducts] = useState([]);
+  const [sortBy, setSortBy] = useState('newest');
   const { searchQuery } = useContext(AppContext);
   const navigate = useNavigate();
 
@@ -22,6 +23,7 @@ export default function Products() {
               name
               image
               description
+              createdAt
             }
           }
         `);
@@ -39,15 +41,43 @@ export default function Products() {
     fetchProducts();
   }, []);
 
+  const getProductTime = (p) => (p.createdAt ? new Date(p.createdAt).getTime() : Number(p.id) || 0);
+
   const keyword = searchQuery.trim().toLowerCase();
-  const filteredProducts = products.filter((product) =>
-    product.name.toLowerCase().includes(keyword) ||
-    (product.description || '').toLowerCase().includes(keyword)
-  );
+  const filteredProducts = products
+    .filter((product) =>
+      product.name.toLowerCase().includes(keyword) ||
+      (product.description || '').toLowerCase().includes(keyword)
+    )
+    .sort((a, b) => {
+      if (sortBy === 'name-asc') return a.name.localeCompare(b.name, 'vi');
+      if (sortBy === 'name-desc') return b.name.localeCompare(a.name, 'vi');
+      if (sortBy === 'oldest') return getProductTime(a) - getProductTime(b);
+      return getProductTime(b) - getProductTime(a);
+    });
 
   return (
     <div>
-      <h2>Danh sách sản phẩm</h2>
+      <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 className="mb-0">Danh sách sản phẩm</h2>
+        <div className="d-flex align-items-center gap-2">
+          <label htmlFor="sortProducts" className="mb-0 text-secondary" style={{ fontSize: '14px' }}>
+            Sắp xếp:
+          </label>
+          <select
+            id="sortProducts"
+            className="form-select form-select-sm"
+            style={{ width: '180px' }}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="newest">Ngày đăng: Mới nhất</option>
+            <option value="oldest">Ngày đăng: Cũ nhất</option>
+            <option value="name-asc">Tên: A → Z</option>
+            <option value="name-desc">Tên: Z → A</option>
+          </select>
+        </div>
+      </div>
       <div className='quick-access'>
         {filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (

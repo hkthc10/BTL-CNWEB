@@ -29,7 +29,8 @@ const typeDefs = `#graphql
     id: ID!, 
     name: String!,
     image: String!,
-    description: String
+    description: String,
+    createdAt: String
   }
 
   type ProductRequest {
@@ -93,7 +94,7 @@ const resolvers = {
       return true;
     },
     addProduct: (_, { name, image, description }) => {
-      const item = { id: String(Date.now()), name, image, description };
+      const item = { id: String(Date.now()), name, image, description, createdAt: new Date().toISOString() };
       products.push(item);
       return item;
     },
@@ -119,6 +120,7 @@ const resolvers = {
         name: reqItem.name,
         image: reqItem.image,
         description: reqItem.description,
+        createdAt: new Date().toISOString(),
       };
       products.push(item);
       return item;
