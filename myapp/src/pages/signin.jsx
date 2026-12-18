@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './signin&signup.css';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { callGraphQL } from '../api';
@@ -27,7 +27,7 @@ export default function Signin() {
       return;
     }
     try {
-      const sign = await callGraphQL(
+      await callGraphQL(
         `
                     mutation($tt: String!, $password: String!) 
                     {

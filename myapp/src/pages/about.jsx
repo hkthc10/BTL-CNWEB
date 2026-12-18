@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { callGraphQL } from '../api';
 
 export default function About() {
@@ -78,19 +77,6 @@ export default function About() {
             <h3 className="mt-1 mb-0">{latestDate || 'Chưa có'}</h3>
           </div>
         </div>
-      </div>
-
-      <div className="p-3 border rounded mt-4" style={{ backgroundColor: '#23242d' }}>
-        <h5>Hướng dẫn nhanh</h5>
-        <ul className="mb-2 mt-2" style={{ fontSize: '15px' }}>
-          <li><strong>Guest:</strong> Xem trang chủ, danh sách sản phẩm, tìm kiếm và sắp xếp sản phẩm.</li>
-          <li><strong>User:</strong> Gửi yêu cầu thêm sản phẩm mới trong tab Thêm sản phẩm.</li>
-          <li><strong>Staff/Mod:</strong> Thêm, chỉnh sửa, xóa sản phẩm và duyệt yêu cầu từ người dùng.</li>
-          <li><strong>Admin:</strong> Toàn quyền quản lý sản phẩm và phân quyền tài khoản trong tab Quản lý Role.</li>
-        </ul>
-        <Link to="/products" className="btn btn-primary btn-sm mt-2">
-          Khám phá sản phẩm →
-        </Link>
       </div>
     </div>
   );

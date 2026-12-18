@@ -1,5 +1,3 @@
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import './signin&signup.css';
 import { useContext, useEffect, useState } from 'react';
 import { callGraphQL } from '../api';
@@ -10,7 +8,6 @@ export default function Products() {
   const [products, setProducts] = useState([]);
   const [sortBy, setSortBy] = useState('newest');
   const { searchQuery } = useContext(AppContext);
-  const navigate = useNavigate();
 
   // Tự động chạy 1 lần ngay khi trang vừa tải xong
   useEffect(() => {

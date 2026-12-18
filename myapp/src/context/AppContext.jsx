@@ -1,6 +1,7 @@
 import { createContext, useState } from 'react';
 
 // 1. Khởi tạo Context
+// eslint-disable-next-line react-refresh/only-export-components
 export const AppContext = createContext();
 
 // 2. Tạo Provider để bọc toàn bộ ứng dụng

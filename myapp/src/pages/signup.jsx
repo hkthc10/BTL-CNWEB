@@ -41,7 +41,7 @@ export default function Signup() {
             return;
         }
         try {
-            const sign = await callGraphQL(
+            await callGraphQL(
                 `mutation($name: String!, $email: String!, $password: String!) {
                 signup(name: $name, email: $email, password: $password)
               }`,
@@ -105,7 +105,7 @@ export default function Signup() {
 
                     <div className='input-checkbox-field'>
                         <input type="checkbox" checked={savePassword} onChange={(e) => setSavePassword(e.target.checked)} name="" id="" />
-                        <label htmlFor="" id='save-password' onClick={(e) => setSavePassword(!savePassword)}>Lưu mật khẩu</label>
+                        <label htmlFor="" id='save-password' onClick={() => setSavePassword(!savePassword)}>Lưu mật khẩu</label>
                     </div>
                     <button type="submit">Đăng ký</button>
                 </form>
