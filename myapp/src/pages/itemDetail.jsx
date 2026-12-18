@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { callGraphQL } from "../api";
 import { AppContext } from "../context/AppContext";
 import defaultImg from "../assets/DefaultImg.png";
@@ -16,6 +16,7 @@ export default function ItemDetail() {
     const [editDescription, setEditDescription] = useState('');
     const editNameRef = useRef(null);
     const { user } = useContext(AppContext);
+    const navigate = useNavigate();
     const isStaffOrAdmin = (user?.rank ?? 0) >= 1;
 
     useEffect(() => {
@@ -98,8 +99,41 @@ export default function ItemDetail() {
         }
     };
 
+    const handleDelete = async () => {
+        if (!window.confirm("Bạn có chắc muốn xóa sản phẩm này?")) {
+            return;
+        }
+        try {
+            const data = await callGraphQL(
+                `
+                mutation($id: ID!) {
+                    delProduct(id: $id)
+                }`,
+                { id }
+            );
+            if (!data?.delProduct) {
+                alert("Không tìm thấy sản phẩm để xóa!");
+                return;
+            }
+            alert("Xóa sản phẩm thành công!");
+            navigate('/products');
+        } catch (err) {
+            if (err.message === 'Failed to fetch') {
+                console.log(err);
+            } else {
+                alert(err.message);
+            }
+        }
+    };
+
     return (
         <div>
+            <button
+                className="btn btn-outline-light btn-sm mb-3"
+                onClick={() => navigate('/products')}
+            >
+                ← Quay lại
+            </button>
             {isEditing ? (
                 <div className="p-3 border rounded bg-dark" style={{ maxWidth: '500px' }}>
                     <h3 className="mb-3">Chỉnh sửa sản phẩm</h3>
@@ -146,9 +180,14 @@ export default function ItemDetail() {
                     <h1>{itemName}</h1>
                     <p>{itemDescription}</p>
                     {isStaffOrAdmin && (
-                        <button className="btn btn-warning btn-sm mt-3" onClick={startEdit}>
-                            Chỉnh sửa
-                        </button>
+                        <div className="d-flex gap-2 mt-3">
+                            <button className="btn btn-warning btn-sm" onClick={startEdit}>
+                                Chỉnh sửa
+                            </button>
+                            <button className="btn btn-danger btn-sm" onClick={handleDelete}>
+                                Xóa sản phẩm
+                            </button>
+                        </div>
                     )}
                 </div>
             )}

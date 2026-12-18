@@ -97,7 +97,7 @@ export default function AddProduct() {
 
   return (
     <div className='container'>
-      <div className='sign-frame'>
+      <form className='sign-frame' onSubmit={(e) => { e.preventDefault(); handleAddProduct(); }}>
         <h2 className='title'>{isStaffOrAdmin ? 'Thêm sản phẩm' : 'Gửi yêu cầu thêm sản phẩm'}</h2>
         <div className='input-field'>
           <label>Tên sản phẩm</label>
@@ -111,10 +111,10 @@ export default function AddProduct() {
           <label>Mô tả</label>
           <input ref={descriptionRef} type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
-        <button onClick={handleAddProduct}>
+        <button type="submit">
           {isStaffOrAdmin ? 'Thêm sản phẩm' : 'Gửi yêu cầu'}
         </button>
-      </div>
+      </form>
     </div>
   );
 }

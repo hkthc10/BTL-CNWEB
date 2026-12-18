@@ -86,7 +86,7 @@ export default function Signup() {
             </div>
             <div className='container'>
                 <Link to={'/signin'} className='change-type'>Đã có tài khoản? Đăng nhập -{">"}</Link>
-                <div className='sign-frame'>
+                <form className='sign-frame' onSubmit={(e) => { e.preventDefault(); handleSignup(); }}>
                     <h2 className='title'>Đăng ký</h2>
                     <div className='input-field'>
                         <label htmlFor="">Tên</label>
@@ -100,15 +100,15 @@ export default function Signup() {
 
                     <div className='input-field'>
                         <label htmlFor="">Mật khẩu</label>
-                        <input ref={passwordRef} type="text" onChange={(e) => setPassword(e.target.value)} />
+                        <input ref={passwordRef} type="password" onChange={(e) => setPassword(e.target.value)} />
                     </div>
 
                     <div className='input-checkbox-field'>
                         <input type="checkbox" checked={savePassword} onChange={(e) => setSavePassword(e.target.checked)} name="" id="" />
                         <label htmlFor="" id='save-password' onClick={(e) => setSavePassword(!savePassword)}>Lưu mật khẩu</label>
                     </div>
-                    <button onClick={handleSignup}>Đăng nhập</button>
-                </div>
+                    <button type="submit">Đăng ký</button>
+                </form>
             </div>
         </div>
     );
