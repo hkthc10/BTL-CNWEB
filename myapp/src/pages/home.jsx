@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import './home.css';
 import Item from '../components/item';
 import { callGraphQL } from '../api';
+import heroImg from '../assets/hero.png';
 
 export default function Home() {
   const [products, setProducts] = useState([]);
@@ -53,8 +54,14 @@ export default function Home() {
   return (
     <div>
       <div className='banner'>
-        <h1>Chào mừng đến với Cửa hàng</h1>
-        <p>Khám phá các thiết bị công nghệ mới nhất.</p>
+        <div className='banner-text'>
+          <h1>Chào mừng đến với Cửa hàng</h1>
+          <p>Khám phá các thiết bị công nghệ mới nhất.</p>
+          <Link to="/products" className="btn btn-outline-light btn-sm">
+            Xem danh sách sản phẩm →
+          </Link>
+        </div>
+        <img src={heroImg} alt="Banner" className="banner-img" />
       </div>
       <div className='recent-section'>
         <Link to="/products" className='recent-title'>
