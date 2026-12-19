@@ -90,17 +90,17 @@ export default function Signup() {
                     <h2 className='title'>Đăng ký</h2>
                     <div className='input-field'>
                         <label htmlFor="">Tên</label>
-                        <input ref={nameRef} type="text" onChange={(e) => setName(e.target.value)} />
+                        <input ref={nameRef} type="text" onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} />
                     </div>
 
                     <div className='input-field'>
                         <label htmlFor="">Email</label>
-                        <input ref={emailRef} type="text" onChange={(e) => setEmail(e.target.value)} />
+                        <input ref={emailRef} type="text" onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} onChange={(e) => setEmail(e.target.value)} />
                     </div>
 
                     <div className='input-field'>
                         <label htmlFor="">Mật khẩu</label>
-                        <input ref={passwordRef} type="password" onChange={(e) => setPassword(e.target.value)} />
+                        <input ref={passwordRef} type="password" onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} onChange={(e) => setPassword(e.target.value)} />
                     </div>
 
                     <div className='input-checkbox-field'>

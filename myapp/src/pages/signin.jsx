@@ -82,12 +82,12 @@ export default function Signin() {
           <h2 className='title'>Đăng nhập</h2>
           <div className='input-field'>
             <label htmlFor="">Tên hoặc Email</label>
-            <input ref={ttRef} type="text" name="" id="" onChange={(e) => setTT(e.target.value)} />
+            <input ref={ttRef} type="text" name="" id="" onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} onChange={(e) => setTT(e.target.value)} />
           </div>
 
           <div className='input-field'>
             <label htmlFor="">Mật khẩu</label>
-            <input ref={passwordRef} type="password" name="" id="" onChange={(e) => setPassword(e.target.value)} />
+            <input ref={passwordRef} type="password" name="" id="" onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <button type="submit">Đăng nhập</button>
         </form>

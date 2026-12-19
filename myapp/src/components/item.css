@@ -34,7 +34,7 @@
     height: 0;
     width: 100%;
     position: absolute;
-    transition: 1s ease;
+    transition: 1.5s ease;
 }
 
 .item-frame:hover .item-content {

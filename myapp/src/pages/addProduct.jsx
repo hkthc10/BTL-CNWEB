@@ -81,7 +81,7 @@ export default function AddProduct() {
       <div className='container text-center'>
         <h2 className='title mb-3'>Bạn cần đăng nhập để thêm sản phẩm</h2>
         <p className='text-secondary mb-4'>
-          Khách (Guest) chỉ có thể xem sản phẩm. Vui lòng đăng nhập hoặc đăng ký tài khoản để tiếp tục.
+          Vui lòng đăng nhập hoặc đăng ký tài khoản để tiếp tục.
         </p>
         <div className='d-flex justify-content-center gap-3'>
           <Link to='/signin' className='btn btn-primary'>
